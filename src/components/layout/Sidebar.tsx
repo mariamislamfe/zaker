@@ -1,11 +1,12 @@
 import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, BookOpen, BarChart2, Trophy, LogOut, Sun, Moon, Zap, ClipboardList, GraduationCap, ShieldCheck, Settings, ListChecks,
+  LayoutDashboard, BookOpen, BarChart2, Trophy, LogOut, Sun, Moon, ClipboardList, GraduationCap, ShieldCheck, Settings, ListChecks,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
 import { isStem } from '../../lib/education'
+import { Logo } from '../ui/Logo'
 
 const ADMIN_EMAIL = 'mariamislam.stem26@gmail.com'
 
@@ -36,9 +37,7 @@ export function Sidebar() {
     <aside className="flex flex-col w-60 min-h-screen bg-white dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 shrink-0">
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-5 h-16 border-b border-zinc-200 dark:border-zinc-800">
-        <span className="p-1.5 rounded-lg bg-primary-600">
-          <Zap size={16} className="text-white" />
-        </span>
+        <Logo size={30} />
         <span className="text-lg font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
           Zaker
         </span>

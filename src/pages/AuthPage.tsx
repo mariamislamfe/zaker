@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { Zap, Eye, EyeOff, Mail, Lock, User, AlertCircle } from 'lucide-react'
+import { Eye, EyeOff, Mail, Lock, User, AlertCircle } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useTheme } from '../contexts/ThemeContext'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
+import { Logo } from '../components/ui/Logo'
 import {
   EducationFields, EMPTY_EDUCATION, validateEducation, type EducationValue,
 } from '../components/profile/EducationFields'
@@ -73,9 +74,7 @@ export function AuthPage() {
       {/* Left panel — branding */}
       <div className="hidden lg:flex flex-col justify-between w-96 bg-primary-600 p-10">
         <div className="flex items-center gap-2">
-          <span className="p-1.5 rounded-lg bg-white/20">
-            <Zap size={18} className="text-white" />
-          </span>
+          <Logo size={36} />
           <span className="text-xl font-bold text-white">Zaker</span>
         </div>
 
@@ -118,9 +117,7 @@ export function AuthPage() {
         <div className="w-full max-w-sm">
           {/* Mobile logo */}
           <div className="flex items-center gap-2 mb-8 lg:hidden">
-            <span className="p-1.5 rounded-lg bg-primary-600">
-              <Zap size={16} className="text-white" />
-            </span>
+            <Logo size={32} />
             <span className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Zaker</span>
           </div>
 
