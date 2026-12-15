@@ -22,6 +22,7 @@ ALTER TABLE public.profiles ADD  CONSTRAINT profiles_hs_track_check
 ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_faculty_check;
 ALTER TABLE public.profiles ADD  CONSTRAINT profiles_faculty_check
   CHECK (faculty IS NULL OR faculty IN ('medicine', 'engineering'));
+-- The full faculty list lives in supabase/faculties.sql: run it after this file.
 
 ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_nickname_check;
 ALTER TABLE public.profiles ADD  CONSTRAINT profiles_nickname_check

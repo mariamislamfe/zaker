@@ -6,7 +6,6 @@ import type { Profile } from '../types'
 
 export type EducationLevel = 'high_school' | 'university'
 export type HsTrack = 'national' | 'stem' | 'american'
-export type Faculty = 'medicine' | 'engineering'
 
 export const EDUCATION_LEVELS: { value: EducationLevel; label: string; ar: string }[] = [
   { value: 'high_school', label: 'High School', ar: 'ثانوي' },
@@ -19,10 +18,74 @@ export const HS_TRACKS: { value: HsTrack; label: string; ar: string }[] = [
   { value: 'american', label: 'American Diploma', ar: 'أمريكان دبلوم' },
 ]
 
-export const FACULTIES: { value: Faculty; label: string; ar: string }[] = [
-  { value: 'medicine',    label: 'Medicine',    ar: 'طب' },
-  { value: 'engineering', label: 'Engineering', ar: 'هندسة' },
+// Every faculty a student can pick. `value` is stored on the profile, so never rename one:
+// add new ones, and add them to the faculty check in supabase/faculties.sql too.
+export const FACULTIES = [
+  // Medical
+  { value: 'medicine',                label: 'Medicine',                    ar: 'طب بشري',              group: 'medical' },
+  { value: 'dentistry',               label: 'Dentistry',                   ar: 'طب أسنان',             group: 'medical' },
+  { value: 'pharmacy',                label: 'Pharmacy',                    ar: 'صيدلة',                group: 'medical' },
+  { value: 'physical_therapy',        label: 'Physical Therapy',            ar: 'علاج طبيعي',           group: 'medical' },
+  { value: 'nursing',                 label: 'Nursing',                     ar: 'تمريض',                group: 'medical' },
+  { value: 'veterinary',              label: 'Veterinary Medicine',         ar: 'طب بيطري',             group: 'medical' },
+  { value: 'applied_health_sciences', label: 'Applied Health Sciences',     ar: 'علوم صحية تطبيقية',    group: 'medical' },
+  // Engineering, science & technology
+  { value: 'engineering',             label: 'Engineering',                 ar: 'هندسة',                group: 'stem' },
+  { value: 'computer_science',        label: 'Computers & Information',     ar: 'حاسبات ومعلومات',      group: 'stem' },
+  { value: 'artificial_intelligence', label: 'Artificial Intelligence',     ar: 'ذكاء اصطناعي',         group: 'stem' },
+  { value: 'science',                 label: 'Science',                     ar: 'علوم',                 group: 'stem' },
+  { value: 'agriculture',             label: 'Agriculture',                 ar: 'زراعة',                group: 'stem' },
+  { value: 'technology',              label: 'Technology & Education',      ar: 'تكنولوجيا وتعليم',     group: 'stem' },
+  // Business, law & social sciences
+  { value: 'commerce',                label: 'Commerce',                    ar: 'تجارة',                group: 'social' },
+  { value: 'business_administration', label: 'Business Administration',     ar: 'إدارة أعمال',          group: 'social' },
+  { value: 'economics_political_science', label: 'Economics & Political Science', ar: 'اقتصاد وعلوم سياسية', group: 'social' },
+  { value: 'law',                     label: 'Law',                         ar: 'حقوق',                 group: 'social' },
+  { value: 'mass_communication',      label: 'Mass Communication',          ar: 'إعلام',                group: 'social' },
+  { value: 'tourism_hotels',          label: 'Tourism & Hotels',            ar: 'سياحة وفنادق',         group: 'social' },
+  { value: 'social_work',             label: 'Social Work',                 ar: 'خدمة اجتماعية',        group: 'social' },
+  // Arts, languages & education
+  { value: 'arts',                    label: 'Arts',                        ar: 'آداب',                 group: 'humanities' },
+  { value: 'languages',               label: 'Languages (Al-Alsun)',        ar: 'ألسن',                 group: 'humanities' },
+  { value: 'archaeology',             label: 'Archaeology',                 ar: 'آثار',                 group: 'humanities' },
+  { value: 'dar_al_uloom',            label: 'Dar Al-Uloom',                ar: 'دار العلوم',           group: 'humanities' },
+  { value: 'education',               label: 'Education',                   ar: 'تربية',                group: 'humanities' },
+  { value: 'specific_education',      label: 'Specific Education',          ar: 'تربية نوعية',          group: 'humanities' },
+  { value: 'early_childhood',         label: 'Early Childhood Education',   ar: 'تربية للطفولة المبكرة', group: 'humanities' },
+  { value: 'physical_education',      label: 'Physical Education',          ar: 'تربية رياضية',         group: 'humanities' },
+  { value: 'home_economics',          label: 'Home Economics',              ar: 'اقتصاد منزلي',         group: 'humanities' },
+  { value: 'fine_arts',               label: 'Fine Arts',                   ar: 'فنون جميلة',           group: 'humanities' },
+  { value: 'applied_arts',            label: 'Applied Arts',                ar: 'فنون تطبيقية',         group: 'humanities' },
+  { value: 'music_education',         label: 'Music Education',             ar: 'تربية موسيقية',        group: 'humanities' },
+  // Al-Azhar
+  { value: 'islamic_studies',         label: 'Islamic & Arabic Studies',    ar: 'دراسات إسلامية وعربية', group: 'azhar' },
+  { value: 'sharia_law',              label: 'Sharia & Law',                ar: 'شريعة وقانون',         group: 'azhar' },
+  { value: 'usul_al_din',             label: 'Usul Al-Din',                 ar: 'أصول الدين',           group: 'azhar' },
+  { value: 'arabic_language',         label: 'Arabic Language',             ar: 'لغة عربية',            group: 'azhar' },
+  // Anything not listed
+  { value: 'other',                   label: 'Other',                       ar: 'أخرى',                 group: 'other' },
+] as const
+
+export type Faculty = (typeof FACULTIES)[number]['value']
+
+export const FACULTY_GROUPS: { id: (typeof FACULTIES)[number]['group']; label: string; ar: string }[] = [
+  { id: 'medical',    label: 'Medical',                    ar: 'القطاع الطبي' },
+  { id: 'stem',       label: 'Engineering & Science',      ar: 'الهندسة والعلوم' },
+  { id: 'social',     label: 'Business, Law & Social',     ar: 'التجارة والحقوق والعلوم الاجتماعية' },
+  { id: 'humanities', label: 'Arts, Languages & Education', ar: 'الآداب واللغات والتربية' },
+  { id: 'azhar',      label: 'Al-Azhar',                   ar: 'الأزهر' },
+  { id: 'other',      label: 'Other',                      ar: 'أخرى' },
 ]
+
+export function isFaculty(v: unknown): v is Faculty {
+  return FACULTIES.some(f => f.value === v)
+}
+
+export function searchFaculties(query: string) {
+  const q = normalise(query)
+  if (!q) return [...FACULTIES]
+  return FACULTIES.filter(f => normalise(f.label).includes(q) || normalise(f.ar).includes(q))
+}
 
 export function trackLabel(track: string | null | undefined) {
   return HS_TRACKS.find(t => t.value === track)?.label ?? null
@@ -45,11 +108,12 @@ export interface Education {
 export function getEducation(profile: Profile | null | undefined): Education {
   const level = profile?.education_level
   if (level === 'university') {
+    const faculty = profile?.faculty
     return {
       level,
       track: null,
       university: profile?.university ?? null,
-      faculty: (profile?.faculty as Faculty | null) ?? null,
+      faculty: isFaculty(faculty) ? faculty : null,
     }
   }
   return {

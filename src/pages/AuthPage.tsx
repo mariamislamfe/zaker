@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Zap, Eye, EyeOff, Mail, Lock, User, AlertCircle } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import { supabase } from '../lib/supabase'
 import { useTheme } from '../contexts/ThemeContext'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
@@ -39,10 +40,15 @@ export function AuthPage() {
       if (mode === 'login') {
         await signIn(email, password)
       } else {
-        if (username.length < 3) throw new Error('Username must be at least 3 characters.')
+        const uname = username.trim()
+        if (uname.length < 3) throw new Error('Username must be at least 3 characters.')
+        if (!/^[a-z0-9_.]+$/.test(uname)) throw new Error('Username can only use English letters, numbers, _ and .')
         const eduError = validateEducation(education)
         if (eduError) throw new Error(eduError)
-        await signUp(email, password, username, fullName, {
+        // Usernames are unique: say so clearly instead of a generic database error.
+        const { data: taken } = await supabase.from('profiles').select('id').eq('username', uname).maybeSingle()
+        if (taken) throw new Error('This username is taken. Please choose another one.')
+        await signUp(email, password, uname, fullName.trim(), {
           nickname: nickname.trim() || undefined,
           education_level: education.level ?? undefined,
           hs_track: education.level === 'high_school' ? education.track ?? undefined : undefined,
@@ -52,7 +58,11 @@ export function AuthPage() {
         setSuccess('Account created! Check your email to confirm your address.')
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong.')
+      // Supabase errors are plain objects with a `message`, not always Error instances.
+      const msg = (err as { message?: string } | null)?.message ?? 'Something went wrong.'
+      setError(/database error saving new user/i.test(msg)
+        ? 'Could not create the account. The username may be taken: try another one.'
+        : msg)
     } finally {
       setSubmitting(false)
     }
@@ -152,9 +162,9 @@ export function AuthPage() {
                   type="text"
                   placeholder="e.g. ahmed123"
                   value={username}
-                  onChange={e => setUsername(e.target.value.toLowerCase())}
+                  onChange={e => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
                   leftIcon={<span className="text-xs font-bold">@</span>}
-                  hint="Minimum 3 characters."
+                  hint="At least 3 characters: English letters, numbers, _ and ."
                 />
                 <Input
                   label="Nickname (optional)"
@@ -195,7 +205,8 @@ export function AuthPage() {
                 <button
                   type="button"
                   onClick={() => setShowPass(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 p-3 text-zinc-400 hover:text-zinc-600"
                 >
                   {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
@@ -211,10 +222,14 @@ export function AuthPage() {
             {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}{' '}
             <button
               onClick={() => { setMode(m => m === 'login' ? 'signup' : 'login'); setError(null); setSuccess(null) }}
-              className="text-primary-600 dark:text-primary-400 font-medium hover:underline"
+              className="inline-block py-3 px-1 text-primary-600 dark:text-primary-400 font-medium hover:underline"
             >
               {mode === 'login' ? 'Sign up' : 'Sign in'}
             </button>
+          </p>
+
+          <p className="mt-10 text-center text-[11px] text-zinc-400" dir="ltr">
+            © {new Date().getFullYear()} Zaker · Made by <a href="https://www.instagram.com/websity.eg/" target="_blank" rel="noopener noreferrer" className="hover:text-primary-500 underline-offset-2 hover:underline">Websity</a>
           </p>
         </div>
       </div>

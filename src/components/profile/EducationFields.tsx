@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import {
-  EDUCATION_LEVELS, HS_TRACKS, FACULTIES, searchUniversities,
+  EDUCATION_LEVELS, HS_TRACKS, FACULTIES, FACULTY_GROUPS, searchFaculties, searchUniversities,
   type EducationLevel, type HsTrack, type Faculty,
 } from '../../lib/education'
 
@@ -133,6 +133,96 @@ function UniversityPicker({ value, onChange }: { value: string; onChange: (v: st
   )
 }
 
+// Searchable list of every faculty (English or Arabic), grouped when nothing is typed.
+// Only values from the list can be picked.
+function FacultyPicker({ value, onChange }: { value: Faculty | null; onChange: (v: Faculty) => void }) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function onDoc(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [])
+
+  const selected = FACULTIES.find(f => f.value === value)
+  const results = searchFaculties(query)
+  const typed = query.trim()
+
+  function pick(v: Faculty) {
+    onChange(v)
+    setQuery('')
+    setOpen(false)
+  }
+
+  function item(f: (typeof FACULTIES)[number]) {
+    return (
+      <li key={f.value}>
+        <button
+          type="button"
+          onMouseDown={e => e.preventDefault()}
+          onClick={() => pick(f.value)}
+          className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        >
+          <span className="min-w-0">
+            <span className="block truncate text-zinc-800 dark:text-zinc-100">{f.label}</span>
+            <span className="block text-xs text-zinc-400" dir="rtl">{f.ar}</span>
+          </span>
+          {value === f.value && <Check size={14} className="text-primary-500 shrink-0" />}
+        </button>
+      </li>
+    )
+  }
+
+  return (
+    <div ref={ref} className="relative">
+      <input
+        type="text"
+        value={open ? query : selected ? `${selected.label} · ${selected.ar}` : ''}
+        placeholder={selected ? `${selected.label} · ${selected.ar}` : 'Search… e.g. Pharmacy, تجارة'}
+        onFocus={() => { setQuery(''); setOpen(true) }}
+        onChange={e => { setQuery(e.target.value); setOpen(true) }}
+        onKeyDown={e => {
+          if (e.key === 'Escape') { setOpen(false); (e.target as HTMLInputElement).blur() }
+          if (e.key === 'Enter' && open) {
+            e.preventDefault()
+            if (results.length > 0) pick(results[0].value)
+          }
+        }}
+        aria-label="Faculty"
+        className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 pl-3 pr-9 py-2.5 text-sm placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+      />
+      <ChevronDown size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+
+      {open && (
+        <ul className="absolute z-20 mt-1 w-full max-h-72 overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg py-1">
+          {typed ? (
+            results.length > 0
+              ? results.map(item)
+              : (
+                <li className="px-3 py-3 text-sm text-zinc-400">
+                  No match. Pick “Other / أخرى” if your faculty is not listed.
+                </li>
+              )
+          ) : (
+            FACULTY_GROUPS.map(g => (
+              <li key={g.id}>
+                <div className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+                  {g.label} · <span dir="rtl" className="normal-case">{g.ar}</span>
+                </div>
+                <ul>{FACULTIES.filter(f => f.group === g.id).map(item)}</ul>
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 export function EducationFields({
   value, onChange,
 }: {
@@ -174,10 +264,8 @@ export function EducationFields({
           </div>
           <div className="space-y-1.5">
             <span className={LABEL}>Faculty</span>
-            <OptionGrid
-              options={FACULTIES}
+            <FacultyPicker
               value={value.faculty}
-              cols="grid-cols-2"
               onChange={faculty => onChange({ ...value, faculty })}
             />
           </div>

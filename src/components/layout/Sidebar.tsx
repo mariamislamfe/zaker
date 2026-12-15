@@ -115,6 +115,10 @@ export function Sidebar() {
           <LogOut size={18} />
           Sign Out
         </button>
+
+        <p className="px-3 pt-2 text-[11px] text-zinc-400" dir="ltr">
+          © {new Date().getFullYear()} Zaker · Made by <a href="https://www.instagram.com/websity.eg/" target="_blank" rel="noopener noreferrer" className="hover:text-primary-500 underline-offset-2 hover:underline">Websity</a>
+        </p>
       </div>
     </aside>
   )

@@ -11,7 +11,7 @@ import { Button } from '../components/ui/Button'
 import { Input, Textarea } from '../components/ui/Input'
 import { Modal } from '../components/ui/Modal'
 import { formatHumanDuration } from '../utils/time'
-import { FACULTIES, educationSummary, facultyLabel, getEducation, trackLabel } from '../lib/education'
+import { FACULTIES, FACULTY_GROUPS, educationSummary, facultyLabel, getEducation, trackLabel } from '../lib/education'
 import type { Group, LeaderboardEntry } from '../types'
 
 type Tab = 'students' | 'universities' | 'groups'
@@ -172,13 +172,22 @@ export function SocialPage() {
             <Building2 size={18} className="text-amber-500" />
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">University Ranking</h2>
           </div>
-          <div className="flex flex-wrap gap-1.5 mb-5">
-            <Chip active={uniFaculty === null} onClick={() => setUniFaculty(null)}>All faculties</Chip>
-            {FACULTIES.map(f => (
-              <Chip key={f.value} active={uniFaculty === f.value} onClick={() => setUniFaculty(f.value)}>
-                {f.label}
-              </Chip>
-            ))}
+          <div className="mb-5">
+            <select
+              value={uniFaculty ?? ''}
+              onChange={e => setUniFaculty(e.target.value || null)}
+              aria-label="Filter by faculty"
+              className="w-full sm:w-auto max-w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+            >
+              <option value="">All faculties · كل الكليات</option>
+              {FACULTY_GROUPS.map(g => (
+                <optgroup key={g.id} label={`${g.label} · ${g.ar}`}>
+                  {FACULTIES.filter(f => f.group === g.id).map(f => (
+                    <option key={f.value} value={f.value}>{f.label} · {f.ar}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
           </div>
           {unisLoading ? (
             <LeaderboardSkeleton />

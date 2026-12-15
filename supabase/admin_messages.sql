@@ -25,7 +25,8 @@ CREATE POLICY "users can read their own + broadcast messages"
     AND (target_user_id IS NULL OR target_user_id = auth.uid())
   );
 
--- Only the admin can insert / update / delete (enforced in app too)
+-- Only the admin can insert / update / delete: supabase/admin_lockdown.sql replaces this
+-- open policy with one that checks the admin's email. Run it after this file.
 CREATE POLICY "admin full access"
   ON admin_messages FOR ALL
   TO authenticated

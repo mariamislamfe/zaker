@@ -17,7 +17,7 @@ export type Database = {
           education_level: 'high_school' | 'university' | null
           hs_track: 'national' | 'stem' | 'american' | null
           university: string | null
-          faculty: 'medicine' | 'engineering' | null
+          faculty: string | null
         }
         Insert: {
           id: string
@@ -29,7 +29,7 @@ export type Database = {
           education_level?: 'high_school' | 'university' | null
           hs_track?: 'national' | 'stem' | 'american' | null
           university?: string | null
-          faculty?: 'medicine' | 'engineering' | null
+          faculty?: string | null
         }
         Update: {
           id?: string
@@ -41,7 +41,7 @@ export type Database = {
           education_level?: 'high_school' | 'university' | null
           hs_track?: 'national' | 'stem' | 'american' | null
           university?: string | null
-          faculty?: 'medicine' | 'engineering' | null
+          faculty?: string | null
         }
         Relationships: []
       }
