@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import type { User, Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { disablePushHere } from '../lib/push'
 import type { Profile } from '../types'
 
 // Profile fields collected at signup; the handle_new_user trigger copies them into profiles.
@@ -10,6 +11,7 @@ export interface SignUpExtra {
   hs_track?: string
   university?: string
   faculty?: string
+  gender?: 'male' | 'female'
 }
 
 interface AuthContextValue {
@@ -102,6 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function signOut() {
+    await disablePushHere()   // this browser stops getting this student's notifications
     const { error } = await supabase.auth.signOut()
     if (error) throw error
   }

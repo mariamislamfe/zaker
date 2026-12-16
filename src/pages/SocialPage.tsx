@@ -13,6 +13,13 @@ import { Modal } from '../components/ui/Modal'
 import { formatHumanDuration } from '../utils/time'
 import { FACULTIES, FACULTY_GROUPS, educationSummary, facultyLabel, getEducation, trackLabel } from '../lib/education'
 import type { Group, LeaderboardEntry } from '../types'
+import { useBadgeBoard } from '../hooks/useGamification'
+import type { BadgeCounts } from '../hooks/useGamification'
+import { BadgeChips } from '../components/social/BadgeChips'
+import { CatTugOfWar } from '../components/social/CatTugOfWar'
+import { NudgeButton } from '../components/social/NudgeButton'
+import { GroupPrizeCard } from '../components/social/GroupPrizeCard'
+import { StudentAvatar } from '../lib/characters'
 
 type Tab = 'students' | 'universities' | 'groups'
 
@@ -27,7 +34,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
     <button
       onClick={onClick}
       className={[
-        'px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors',
+        'min-h-[44px] px-3.5 rounded-lg text-xs font-medium border transition-colors',
         active
           ? 'bg-primary-600 border-primary-600 text-white'
           : 'bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700',
@@ -42,6 +49,7 @@ export function SocialPage() {
   const { user, profile } = useAuth()
   const { groups, loading: groupsLoading, createGroup, joinGroupByCode, leaveGroup } = useGroups()
   const edu = getEducation(profile)
+  const { badges } = useBadgeBoard()
 
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -91,23 +99,34 @@ export function SocialPage() {
 
   return (
     <div className="space-y-6">
+      {/* Females vs males (weekly), at the very top */}
+      <CatTugOfWar />
+
       {/* Header */}
-      <div className="flex items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-[200px] flex-1">
           <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Rank</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
             See where you stand among students, universities and your groups.
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
-          <Button variant="secondary" icon={<LogIn size={15} />} onClick={() => setJoinOpen(true)}>
+          <Button variant="secondary" className="min-h-[44px]" icon={<LogIn size={15} />} onClick={() => setJoinOpen(true)}>
             Join Group
           </Button>
-          <Button icon={<Plus size={15} />} onClick={() => setCreateOpen(true)}>
+          <Button className="min-h-[44px]" icon={<Plus size={15} />} onClick={() => setCreateOpen(true)}>
             Create Group
           </Button>
         </div>
       </div>
+
+      {/* Character hint */}
+      {profile && !profile.character_id && (
+        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+          <span aria-hidden>🐱</span>
+          <span><Link to="/settings" className="inline-block py-3 underline font-semibold">Pick your cat character</Link> to show it next to your name.</span>
+        </div>
+      )}
 
       {/* Nickname hint */}
       {!profile?.nickname && (
@@ -160,7 +179,7 @@ export function SocialPage() {
           {studentsLoading ? (
             <LeaderboardSkeleton />
           ) : (
-            <LeaderboardTable entries={studentEntries} currentUserId={user?.id ?? ''} />
+            <LeaderboardTable entries={studentEntries} currentUserId={user?.id ?? ''} badges={badges} />
           )}
         </Card>
       )}
@@ -286,6 +305,7 @@ export function SocialPage() {
               <GroupLeaderboard
                 group={selectedGroup}
                 days={days}
+                badges={badges}
                 currentUserId={user?.id ?? ''}
                 onLeave={() => { leaveGroup(selectedGroup.id); setSelectedGroup(null) }}
               />
@@ -319,9 +339,9 @@ export function SocialPage() {
 // ─── Group Leaderboard ────────────────────────────────────────────────────────
 
 function GroupLeaderboard({
-  group, days, currentUserId, onLeave,
+  group, days, currentUserId, onLeave, badges,
 }: {
-  group: Group; days: number; currentUserId: string; onLeave: () => void
+  group: Group; days: number; currentUserId: string; onLeave: () => void; badges: Map<string, BadgeCounts>
 }) {
   const { entries, loading } = useGroupLeaderboard(group.id, days)
   const [copied, setCopied] = useState(false)
@@ -356,10 +376,12 @@ function GroupLeaderboard({
         </div>
       </div>
 
+      <GroupPrizeCard groupId={group.id} isOwner={group.created_by === currentUserId} currentUserId={currentUserId} />
+
       {loading ? (
         <LeaderboardSkeleton />
       ) : (
-        <LeaderboardTable entries={entries} currentUserId={currentUserId} />
+        <LeaderboardTable entries={entries} currentUserId={currentUserId} badges={badges} canNudge />
       )}
     </Card>
   )
@@ -374,7 +396,9 @@ function RankBadge({ rank }: { rank: number }) {
   return <span className="text-xs font-bold text-zinc-400 font-mono w-4 text-center">#{rank}</span>
 }
 
-function LeaderboardTable({ entries, currentUserId }: { entries: LeaderboardEntry[]; currentUserId: string }) {
+function LeaderboardTable({ entries, currentUserId, badges, canNudge = false }: {
+  entries: LeaderboardEntry[]; currentUserId: string; badges: Map<string, BadgeCounts>; canNudge?: boolean
+}) {
   if (entries.length === 0) {
     return <p className="py-8 text-center text-sm text-zinc-400">No data yet.</p>
   }
@@ -399,16 +423,29 @@ function LeaderboardTable({ entries, currentUserId }: { entries: LeaderboardEntr
             <div className="w-6 flex items-center justify-center shrink-0"><RankBadge rank={entry.rank} /></div>
 
             {/* Avatar */}
-            <div className="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-sm font-semibold text-primary-700 dark:text-primary-300 shrink-0">
-              {entry.display_name?.[0]?.toUpperCase() ?? '?'}
-            </div>
+            <StudentAvatar characterId={entry.character_id} name={entry.display_name} size={36} />
 
-            {/* Name */}
+            {/* Name + badges */}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5 min-w-0">
                 <span className="truncate">{entry.display_name}</span>
                 {isMe && <span className="text-xs bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 px-1.5 py-0.5 rounded-full shrink-0">You</span>}
               </p>
+              {(entry.streak > 0 || badges.has(entry.user_id)) && (
+                <div className="flex flex-wrap items-center gap-1 mt-0.5" dir="ltr">
+                  {entry.streak > 0 && (
+                    <span
+                      className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/60 px-1.5 py-0.5 rounded-full shrink-0"
+                      title={`${entry.streak}-day streak`}
+                      aria-label={`${entry.streak}-day streak`}
+                      dir="ltr"
+                    >
+                      🔥{entry.streak}
+                    </span>
+                  )}
+                  <BadgeChips badges={badges.get(entry.user_id)} />
+                </div>
+              )}
               {subtitle && <p className="text-xs text-zinc-400 truncate">{subtitle}</p>}
             </div>
 
@@ -416,6 +453,7 @@ function LeaderboardTable({ entries, currentUserId }: { entries: LeaderboardEntr
             <span className="text-sm font-semibold font-mono text-zinc-700 dark:text-zinc-300 shrink-0">
               {formatHumanDuration(entry.total_seconds)}
             </span>
+            {canNudge && !isMe && <NudgeButton userId={entry.user_id} name={entry.display_name} />}
           </div>
         )
       })}

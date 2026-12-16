@@ -7,6 +7,7 @@ import {
   EducationFields, validateEducation, type EducationValue,
 } from '../components/profile/EducationFields'
 import { getEducation } from '../lib/education'
+import { CharacterPicker, GenderPicker } from '../components/profile/CharacterPicker'
 
 function educationFromProfile(profile: Parameters<typeof getEducation>[0]): EducationValue {
   const e = getEducation(profile)
@@ -18,6 +19,8 @@ export function SettingsPage() {
 
   const [nickname, setNickname] = useState(profile?.nickname ?? '')
   const [education, setEducation] = useState<EducationValue>(() => educationFromProfile(profile))
+  const [characterId, setCharacterId] = useState<string | null>(profile?.character_id ?? null)
+  const [gender, setGender] = useState<'male' | 'female' | null>(profile?.gender ?? null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -26,6 +29,8 @@ export function SettingsPage() {
   useEffect(() => {
     setNickname(profile?.nickname ?? '')
     setEducation(educationFromProfile(profile))
+    setCharacterId(profile?.character_id ?? null)
+    setGender(profile?.gender ?? null)
   }, [profile?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleSave(e: FormEvent) {
@@ -45,6 +50,8 @@ export function SettingsPage() {
         hs_track: isUni ? null : education.track,
         university: isUni ? education.university.trim() : null,
         faculty: isUni ? education.faculty : null,
+        character_id: characterId,
+        gender,
       })
       setSaved(true)
     } catch (err) {
@@ -61,7 +68,7 @@ export function SettingsPage() {
       <div>
         <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Settings</h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-          Your nickname and your stage decide how you appear on the ranks and which features you get.
+          Your nickname, character and stage decide how you appear on the ranks and which features you get.
         </p>
       </div>
 
@@ -76,6 +83,18 @@ export function SettingsPage() {
             placeholder={profile?.username ?? ''}
             hint="Shown on every leaderboard instead of your username. Leave empty to show your username."
           />
+        </Card>
+
+        <Card padding="lg">
+          <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Your character</h2>
+          <p className="text-xs text-zinc-400 mb-4">Shown next to your name on every rank.</p>
+          <CharacterPicker value={characterId} onChange={id => { setCharacterId(id); setSaved(false) }} />
+        </Card>
+
+        <Card padding="lg">
+          <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Team</h2>
+          <p className="text-xs text-zinc-400 mb-4">Your study time counts for the females or the males in the cats battle on the Rank page.</p>
+          <GenderPicker value={gender} onChange={g => { setGender(g); setSaved(false) }} />
         </Card>
 
         <Card padding="lg">

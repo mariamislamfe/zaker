@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import { useTheme } from '../contexts/ThemeContext'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
+import { GenderPicker } from '../components/profile/CharacterPicker'
 import { Logo } from '../components/ui/Logo'
 import {
   EducationFields, EMPTY_EDUCATION, validateEducation, type EducationValue,
@@ -24,6 +25,7 @@ export function AuthPage() {
   const [fullName, setFullName] = useState('')
   const [nickname, setNickname] = useState('')
   const [education, setEducation] = useState<EducationValue>(EMPTY_EDUCATION)
+  const [gender, setGender] = useState<'male' | 'female' | null>(null)
   const [showPass, setShowPass] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -44,6 +46,7 @@ export function AuthPage() {
         const uname = username.trim()
         if (uname.length < 3) throw new Error('Username must be at least 3 characters.')
         if (!/^[a-z0-9_.]+$/.test(uname)) throw new Error('Username can only use English letters, numbers, _ and .')
+        if (!gender) throw new Error('Choose Female or Male.')
         const eduError = validateEducation(education)
         if (eduError) throw new Error(eduError)
         // Usernames are unique: say so clearly instead of a generic database error.
@@ -55,6 +58,7 @@ export function AuthPage() {
           hs_track: education.level === 'high_school' ? education.track ?? undefined : undefined,
           university: education.level === 'university' ? education.university.trim() : undefined,
           faculty: education.level === 'university' ? education.faculty ?? undefined : undefined,
+          gender,
         })
         setSuccess('Account created! Check your email to confirm your address.')
       }
@@ -171,6 +175,10 @@ export function AuthPage() {
                   onChange={e => setNickname(e.target.value)}
                   maxLength={24}
                 />
+                <div>
+                  <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">I am a</p>
+                  <GenderPicker value={gender} onChange={setGender} />
+                </div>
                 <EducationFields value={education} onChange={setEducation} />
               </>
             )}

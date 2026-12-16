@@ -43,3 +43,14 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Boys-vs-girls cats: a small push back and forth */
+@keyframes cat-push {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(3px); }
+}
+/* both move together so the paws stay touching */
+.cat-push { animation: cat-push 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .cat-push { animation: none; }
+}

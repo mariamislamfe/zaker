@@ -113,8 +113,10 @@ function toEntry(row: Record<string, unknown>): LeaderboardEntry {
     hs_track: (row.hs_track as string | null) ?? null,
     university: (row.university as string | null) ?? null,
     faculty: (row.faculty as string | null) ?? null,
+    character_id: (row.character_id as string | null) ?? null,
     total_seconds: Number(row.total_seconds),
     rank: Number(row.rank),
+    streak: Number(row.streak ?? 0) || 0,
   }
 }
 

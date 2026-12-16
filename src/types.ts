@@ -11,6 +11,8 @@ export interface Profile {
   hs_track: 'national' | 'stem' | 'american' | null
   university: string | null
   faculty: string | null
+  gender: 'male' | 'female' | null
+  character_id: string | null
 }
 
 // ─── Subjects ─────────────────────────────────────────────────────────────────
@@ -131,8 +133,10 @@ export interface LeaderboardEntry {
   hs_track: string | null
   university: string | null
   faculty: string | null
+  character_id: string | null
   total_seconds: number
   rank: number
+  streak: number             // days in a row with 30+ minutes (0 before ranks_streaks.sql is run)
 }
 
 export interface UniversityRankEntry {

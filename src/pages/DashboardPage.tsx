@@ -19,6 +19,7 @@ import { SleepWakeWidget } from '../components/sleep/SleepWakeWidget'
 import { EditableTaskPanel } from '../components/tasks/EditableTaskPanel'
 import { EditSessionModal } from '../components/sessions/EditSessionModal'
 import { AddSessionModal } from '../components/sessions/AddSessionModal'
+import { StreakCard } from '../components/social/StreakCard'
 
 interface AdminMsg { id: string; title: string; content: string }
 
@@ -181,6 +182,9 @@ export function DashboardPage() {
           </button>
         </div>
       ))}
+
+      {/* Daily study streak */}
+      <StreakCard />
 
       {/* Calendar reminders — stay until marked done */}
       {reminders.length > 0 && (

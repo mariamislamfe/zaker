@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { Card, StatCard } from '../components/ui/Card'
 import { formatHumanDuration } from '../utils/time'
+import { AdminAwards } from '../components/social/AdminAwards'
 
 // ─── Change this to your admin email ──────────────────────────────────────────
 const ADMIN_EMAIL = 'mariamislam.stem26@gmail.com'
@@ -156,6 +157,9 @@ function AdminDashboard() {
           icon={<Clock size={18} />}
         />
       </div>
+
+      {/* SOTD / SOTW / SOTM to post on social media (admin only) */}
+      <AdminAwards />
 
       {/* RPC missing warning */}
       {!loadingStats && !rpcAvailable && (

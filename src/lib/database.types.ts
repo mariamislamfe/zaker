@@ -18,6 +18,8 @@ export type Database = {
           hs_track: 'national' | 'stem' | 'american' | null
           university: string | null
           faculty: string | null
+          gender: 'male' | 'female' | null
+          character_id: string | null
         }
         Insert: {
           id: string
@@ -30,6 +32,8 @@ export type Database = {
           hs_track?: 'national' | 'stem' | 'american' | null
           university?: string | null
           faculty?: string | null
+          gender?: 'male' | 'female' | null
+          character_id?: string | null
         }
         Update: {
           id?: string
@@ -42,6 +46,8 @@ export type Database = {
           hs_track?: 'national' | 'stem' | 'american' | null
           university?: string | null
           faculty?: string | null
+          gender?: 'male' | 'female' | null
+          character_id?: string | null
         }
         Relationships: []
       }

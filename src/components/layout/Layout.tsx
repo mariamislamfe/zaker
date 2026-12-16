@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Menu, X, Timer } from 'lucide-react'
 import { Sidebar } from './Sidebar'
+import { NotificationBell } from '../notifications/NotificationBell'
 import { FloatingTimer } from '../timer/FloatingTimer'
 import { usePiPTimer } from '../../hooks/usePiPTimer'
 import { useTimerContext } from '../../contexts/TimerContext'
@@ -108,6 +109,8 @@ export function Layout() {
               <span className="hidden sm:inline">Mini Timer</span>
             </button>
           )}
+
+          <NotificationBell />
         </header>
 
         {/* Page content */}
