@@ -13,12 +13,27 @@
 
   html {
     font-family: 'Inter', system-ui, sans-serif;
+    /* iPad/iPhone: don't enlarge text when turned sideways */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   * {
     box-sizing: border-box;
+  }
+
+  /* Touch screens: no double-tap zoom delay on buttons and links */
+  button, a, [role='button'], input, select, textarea, label {
+    touch-action: manipulation;
+  }
+
+  /* iPad/iPhone zoom into any field under 16px when it is tapped, which throws the page sideways */
+  @media (hover: none) and (pointer: coarse) {
+    input, select, textarea {
+      font-size: 16px !important;
+    }
   }
 
   /* Thin scrollbar */
@@ -39,6 +54,11 @@
 }
 
 @layer utilities {
+  /* Full screen height; dvh keeps the bottom visible above Safari's toolbar on iPad/iPhone */
+  .app-shell {
+    height: 100vh;
+    height: 100dvh;
+  }
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }

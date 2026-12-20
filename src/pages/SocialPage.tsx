@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Users, Plus, LogIn, Trophy, Crown, Medal, Copy, Check, Globe, Lock, Building2, GraduationCap, UserCircle,
+  ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { useGroups, useGroupLeaderboard, useStudentRanking, useUniversityRanking } from '../hooks/useSocial'
 import type { StudentFilter } from '../hooks/useSocial'
@@ -20,14 +21,44 @@ import { CatTugOfWar } from '../components/social/CatTugOfWar'
 import { NudgeButton } from '../components/social/NudgeButton'
 import { GroupPrizeCard } from '../components/social/GroupPrizeCard'
 import { StudentAvatar } from '../lib/characters'
+import { MAX_BACK, periodLabel, type RankPeriod } from '../lib/periods'
 
 type Tab = 'students' | 'universities' | 'groups'
 
-const PERIODS = [
-  { days: 1,  label: 'Today' },
-  { days: 7,  label: '7 days' },
-  { days: 30, label: '30 days' },
+const PERIODS: { id: RankPeriod; label: string }[] = [
+  { id: 'day',   label: 'Day' },
+  { id: 'week',  label: 'Week' },
+  { id: 'month', label: 'Month' },
 ]
+
+// Day / Week / Month chips, then ‹ period › to move to earlier weeks or months.
+function PeriodPicker({ period, offset, onPeriod, onOffset }: {
+  period: RankPeriod; offset: number; onPeriod: (p: RankPeriod) => void; onOffset: (o: number) => void
+}) {
+  const { title, dates } = periodLabel(period, offset)
+  const arrow = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700 disabled:opacity-30 disabled:pointer-events-none'
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex gap-1.5">
+        {PERIODS.map(p => (
+          <Chip key={p.id} active={period === p.id} onClick={() => { onPeriod(p.id); onOffset(0) }}>{p.label}</Chip>
+        ))}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <button type="button" aria-label="Earlier" className={arrow} disabled={offset <= MAX_BACK[period]} onClick={() => onOffset(offset - 1)}>
+          <ChevronLeft size={18} />
+        </button>
+        <div className="min-w-[132px] text-center leading-tight" aria-live="polite">
+          <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{title}</p>
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 whitespace-nowrap" dir="ltr">{dates}</p>
+        </div>
+        <button type="button" aria-label="Later" className={arrow} disabled={offset >= 0} onClick={() => onOffset(offset + 1)}>
+          <ChevronRight size={18} />
+        </button>
+      </div>
+    </div>
+  )
+}
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -55,7 +86,8 @@ export function SocialPage() {
   const [createOpen, setCreateOpen] = useState(false)
   const [joinOpen, setJoinOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('students')
-  const [days, setDays] = useState(7)
+  const [period, setPeriod] = useState<RankPeriod>('week')
+  const [offset, setOffset] = useState(0)
   const [scopeId, setScopeId] = useState('all')
   const [uniFaculty, setUniFaculty] = useState<string | null>(null)
 
@@ -88,8 +120,8 @@ export function SocialPage() {
   }, [edu.level, edu.track, edu.faculty, edu.university])
 
   const scope = scopes.find(s => s.id === scopeId) ?? scopes[0]
-  const { entries: studentEntries, loading: studentsLoading } = useStudentRanking(scope.filter, days)
-  const { entries: uniEntries, loading: unisLoading } = useUniversityRanking(uniFaculty, days)
+  const { entries: studentEntries, loading: studentsLoading } = useStudentRanking(scope.filter, period, offset)
+  const { entries: uniEntries, loading: unisLoading } = useUniversityRanking(uniFaculty, period, offset)
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'students',     label: '🎓 Students' },
@@ -147,7 +179,7 @@ export function SocialPage() {
               key={t.id}
               onClick={() => setTab(t.id)}
               className={[
-                'px-4 py-1.5 rounded-md text-sm font-medium transition-colors',
+                'px-4 min-h-[40px] rounded-md text-sm font-medium transition-colors',
                 tab === t.id
                   ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-sm'
                   : 'text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300',
@@ -157,11 +189,7 @@ export function SocialPage() {
             </button>
           ))}
         </div>
-        <div className="flex gap-1.5">
-          {PERIODS.map(p => (
-            <Chip key={p.days} active={days === p.days} onClick={() => setDays(p.days)}>{p.label}</Chip>
-          ))}
-        </div>
+        <PeriodPicker period={period} offset={offset} onPeriod={setPeriod} onOffset={setOffset} />
       </div>
 
       {/* Students */}
@@ -304,7 +332,8 @@ export function SocialPage() {
             {selectedGroup ? (
               <GroupLeaderboard
                 group={selectedGroup}
-                days={days}
+                period={period}
+                offset={offset}
                 badges={badges}
                 currentUserId={user?.id ?? ''}
                 onLeave={() => { leaveGroup(selectedGroup.id); setSelectedGroup(null) }}
@@ -339,15 +368,15 @@ export function SocialPage() {
 // ─── Group Leaderboard ────────────────────────────────────────────────────────
 
 function GroupLeaderboard({
-  group, days, currentUserId, onLeave, badges,
+  group, period, offset, currentUserId, onLeave, badges,
 }: {
-  group: Group; days: number; currentUserId: string; onLeave: () => void; badges: Map<string, BadgeCounts>
+  group: Group; period: RankPeriod; offset: number; currentUserId: string; onLeave: () => void; badges: Map<string, BadgeCounts>
 }) {
-  const { entries, loading } = useGroupLeaderboard(group.id, days)
+  const { entries, loading } = useGroupLeaderboard(group.id, period, offset)
   const [copied, setCopied] = useState(false)
 
   function copyCode() {
-    navigator.clipboard.writeText(group.invite_code)
+    navigator.clipboard?.writeText(group.invite_code).catch(() => {})
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }

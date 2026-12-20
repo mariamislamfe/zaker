@@ -234,8 +234,8 @@ export function DashboardPage() {
       )}
 
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
             {greeting}, {profile?.username ?? 'there'} 👋
           </h1>
@@ -244,7 +244,7 @@ export function DashboardPage() {
           </p>
         </div>
         {/* Compact sleep/wake tracker + log session button */}
-        <div className="shrink-0 pt-1 flex items-center gap-2">
+        <div className="pt-1 flex flex-wrap items-center gap-2">
           <button
             onClick={() => setShowAddSession(true)}
             title="Log a past session"

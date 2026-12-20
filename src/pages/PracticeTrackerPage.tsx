@@ -773,7 +773,7 @@ export function PracticeTrackerPage() {
                         </button>
                         <button
                           onClick={e => { e.stopPropagation(); removeSubject(s.id) }}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-zinc-200 dark:bg-zinc-600 hover:bg-red-400 hover:text-white text-zinc-500 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-zinc-200 dark:bg-zinc-600 hover:bg-red-400 hover:text-white text-zinc-500 flex items-center justify-center [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all"
                         >
                           <X size={9} />
                         </button>

@@ -62,7 +62,7 @@ function PrizeModal({ open, onClose, groupId, prize, onSave }: {
       let imagePath: string | null = null
       if (file) {
         const blob = await toWebp(file)
-        imagePath = `${groupId}/${crypto.randomUUID()}.webp`
+        imagePath = `${groupId}/${crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}.webp`
         const { error: upErr } = await supabase.storage.from('prize-images').upload(imagePath, blob, { contentType: 'image/webp', upsert: false })
         if (upErr) throw upErr
       } else if (keepImage && prize?.image_url) {

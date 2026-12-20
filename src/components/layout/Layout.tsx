@@ -47,9 +47,9 @@ export function Layout() {
   const miniTimerOn = isPipActive || fallbackVisible
 
   return (
-    <div className="flex h-screen overflow-hidden bg-zinc-50 dark:bg-zinc-950">
+    <div className="app-shell flex overflow-hidden bg-zinc-50 dark:bg-zinc-950">
       {/* Desktop Sidebar */}
-      <div className="hidden lg:flex">
+      <div className="hidden lg:flex h-full">
         <Sidebar />
       </div>
 
@@ -60,11 +60,12 @@ export function Layout() {
             className="absolute inset-0 bg-black/50"
             onClick={() => setSidebarOpen(false)}
           />
-          <div className="relative z-50 flex">
+          <div className="relative z-50 flex h-full w-fit">
             <Sidebar />
             <button
               onClick={() => setSidebarOpen(false)}
-              className="absolute top-4 right-4 p-2 text-zinc-500 hover:text-zinc-700"
+              aria-label="Close menu"
+              className="absolute top-3 right-3 p-2.5 text-zinc-500 hover:text-zinc-700"
             >
               <X size={20} />
             </button>
@@ -79,7 +80,8 @@ export function Layout() {
           {/* Mobile: hamburger + logo */}
           <button
             onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 lg:hidden"
+            aria-label="Open menu"
+            className="p-2.5 -ml-1 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 lg:hidden"
           >
             <Menu size={20} />
           </button>
@@ -114,7 +116,7 @@ export function Layout() {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto overscroll-contain">
           <div className="max-w-6xl mx-auto p-4 lg:p-8">
             <Outlet />
           </div>

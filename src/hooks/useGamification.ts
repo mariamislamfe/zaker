@@ -174,6 +174,30 @@ export function usePodium() {
   return spots
 }
 
+// Admin: top 3 of a day / week / month (offset -1 = last finished period, 0 = running one).
+// undefined while loading, null when the server function is missing (rank_periods.sql not run yet).
+export interface AwardPerson { id: string; name: string; characterId: string | null; seconds: number; wins: number }
+
+export function useAwardTop(kind: PodiumSpot['kind'], offset: number): AwardPerson[] | null | undefined {
+  const { user } = useAuth()
+  const [top, setTop] = useState<AwardPerson[] | null | undefined>(undefined)
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    rpc('get_award_top', { p_kind: kind, p_offset: offset }).then(({ data, error }) => {
+      if (cancelled) return
+      if (error || !Array.isArray(data)) { setTop(null); return }
+      setTop((data as Record<string, unknown>[]).map(r => ({
+        id: String(r.user_id), name: String(r.name ?? 'Someone'),
+        characterId: (r.character_id as string | null) ?? null,
+        seconds: Number(r.total_seconds) || 0, wins: Number(r.wins) || 0,
+      })))
+    })
+    return () => { cancelled = true }
+  }, [user, kind, offset])
+  return top
+}
+
 // Ticks every second (for countdowns).
 export function useNow(intervalMs = 1000) {
   const [now, setNow] = useState(() => Date.now())

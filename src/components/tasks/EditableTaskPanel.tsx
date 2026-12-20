@@ -60,7 +60,7 @@ function TaskRow({
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex items-center gap-0.5 shrink-0 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
         {isDone && (
           <button onClick={() => onReset(task.id)} className="p-1 text-zinc-300 hover:text-zinc-500 transition-colors" title="Undo">
             <RotateCcw size={12} />

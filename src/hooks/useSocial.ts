@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import type { RankPeriod } from '../lib/periods'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import type { Group, GroupMember, LeaderboardEntry, UniversityRankEntry } from '../types'
@@ -144,10 +145,25 @@ function useRpcList<T>(
   return { rows, loading }
 }
 
-export function useGroupLeaderboard(groupId: string, daysBack: number) {
+// The rank RPCs take a calendar period (rank_periods.sql). If that file has not been run yet, fall back
+// to the older "last N days" functions so the page keeps working (current period only).
+type RpcResult = { data: unknown; error: { code?: string } | null }
+const OLD_DAYS: Record<RankPeriod, number> = { day: 1, week: 7, month: 30 }
+async function withFallback(call: () => PromiseLike<RpcResult>, old: () => PromiseLike<RpcResult>, offset: number) {
+  const res = await call()
+  const missing = res.error && (res.error.code === 'PGRST202' || res.error.code === '42883')
+  if (!missing) return res
+  return offset === 0 ? old() : { data: [], error: null }
+}
+
+export function useGroupLeaderboard(groupId: string, period: RankPeriod, offset: number) {
   const { rows, loading } = useRpcList(
-    `${groupId}|${daysBack}`,
-    () => supabase.rpc('get_group_leaderboard', { p_group_id: groupId, days_back: daysBack }),
+    `${groupId}|${period}|${offset}`,
+    () => withFallback(
+      () => (supabase as any).rpc('rank_group', { p_group_id: groupId, p_period: period, p_offset: offset }),
+      () => supabase.rpc('get_group_leaderboard', { p_group_id: groupId, days_back: OLD_DAYS[period] }) as any,
+      offset,
+    ),
     toEntry,
   )
   return { entries: rows, loading }
@@ -160,25 +176,33 @@ export interface StudentFilter {
   faculty?: string
 }
 
-export function useStudentRanking(filter: StudentFilter, daysBack: number) {
+export function useStudentRanking(filter: StudentFilter, period: RankPeriod, offset: number) {
+  const args = {
+    p_level: filter.level ?? null,
+    p_track: filter.track ?? null,
+    p_university: filter.university ?? null,
+    p_faculty: filter.faculty ?? null,
+  }
   const { rows, loading } = useRpcList(
-    `${JSON.stringify(filter)}|${daysBack}`,
-    () => supabase.rpc('get_ranked_students', {
-      p_days: daysBack,
-      p_level: filter.level ?? null,
-      p_track: filter.track ?? null,
-      p_university: filter.university ?? null,
-      p_faculty: filter.faculty ?? null,
-    }),
+    `${JSON.stringify(filter)}|${period}|${offset}`,
+    () => withFallback(
+      () => (supabase as any).rpc('rank_students', { p_period: period, p_offset: offset, ...args }),
+      () => supabase.rpc('get_ranked_students', { p_days: OLD_DAYS[period], ...args }) as any,
+      offset,
+    ),
     toEntry,
   )
   return { entries: rows, loading }
 }
 
-export function useUniversityRanking(faculty: string | null, daysBack: number) {
+export function useUniversityRanking(faculty: string | null, period: RankPeriod, offset: number) {
   const { rows, loading } = useRpcList<UniversityRankEntry>(
-    `${faculty}|${daysBack}`,
-    () => supabase.rpc('get_university_ranking', { p_days: daysBack, p_faculty: faculty }),
+    `${faculty}|${period}|${offset}`,
+    () => withFallback(
+      () => (supabase as any).rpc('rank_universities', { p_period: period, p_offset: offset, p_faculty: faculty }),
+      () => supabase.rpc('get_university_ranking', { p_days: OLD_DAYS[period], p_faculty: faculty }) as any,
+      offset,
+    ),
     row => ({
       university: row.university as string,
       student_count: Number(row.student_count),
