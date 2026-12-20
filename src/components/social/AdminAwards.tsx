@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Download } from 'lucide-react'
+import { Ban, Download, RotateCcw } from 'lucide-react'
 import {
-  formatCountdown, useAwardTop, useNow, usePodium, type AwardPerson, type PodiumSpot,
+  formatCountdown, setAwardDisqualified, useAwardExclusions, useAwardTop, useNow, usePodium,
+  type AwardPerson, type PodiumSpot,
 } from '../../hooks/useGamification'
 import { StudentAvatar } from '../../lib/characters'
 import { Logo } from '../ui/Logo'
@@ -36,7 +37,9 @@ function periodLabel(kind: Kind, ymd: string): string {
 }
 
 export function AdminAwards() {
-  const spots = usePodium()
+  const [version, setVersion] = useState(0)
+  const reload = () => setVersion(v => v + 1)
+  const spots = usePodium(version)
   if (!spots) return null
   return (
     <div className="space-y-3">
@@ -44,12 +47,13 @@ export function AdminAwards() {
         <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Awards to post</h2>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           Only you see this. SOTD is decided at midnight, SOTW after Friday, SOTM after the last day of the month (Cairo time).
+          If someone cheated, disqualify them and the award goes to the next student.
         </p>
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {(['day', 'week', 'month'] as const).map(k => {
           const spot = spots.find(s => s.kind === k)
-          return spot ? <AwardCard key={k} spot={spot} /> : null
+          return spot ? <AwardCard key={k} spot={spot} version={version} onChanged={reload} /> : null
         })}
       </div>
       <span hidden data-award-logo><Logo size={64} /></span>
@@ -57,12 +61,12 @@ export function AdminAwards() {
   )
 }
 
-function AwardCard({ spot }: { spot: PodiumSpot }) {
+function AwardCard({ spot, version, onChanged }: { spot: PodiumSpot; version: number; onChanged: () => void }) {
   const m = META[spot.kind]
   const now = useNow()
   const count = spot.kind === 'day' ? 1 : 3
-  const lastTop = useAwardTop(spot.kind, -1)
-  const nowTop = useAwardTop(spot.kind, 0)
+  const lastTop = useAwardTop(spot.kind, -1, version)
+  const nowTop = useAwardTop(spot.kind, 0, version)
 
   // Before rank_periods.sql is run, fall back to the single winner / leader from get_podium.
   const winners: AwardPerson[] = (lastTop ?? (spot.holder ? [spot.holder] : [])).slice(0, count)
@@ -84,6 +88,8 @@ function AwardCard({ spot }: { spot: PodiumSpot }) {
         loading={lastTop === undefined}
         empty="No winner"
         button="Save winner image"
+        version={version}
+        onChanged={onChanged}
         primary
       />
       <AwardBlock
@@ -96,19 +102,48 @@ function AwardCard({ spot }: { spot: PodiumSpot }) {
         loading={nowTop === undefined}
         empty="Nobody yet"
         button='Save "so far" image'
+        version={version}
+        onChanged={onChanged}
         live
       />
     </section>
   )
 }
 
-function AwardBlock({ kind, heading, sub, period, stamp, people, loading, empty, button, primary, live }: {
+function AwardBlock({ kind, heading, sub, period, stamp, people, loading, empty, button, primary, live, version, onChanged }: {
   kind: Kind; heading: string; sub?: ReactNode; period: string; stamp: string; people: AwardPerson[]
   loading: boolean; empty: string; button: string; primary?: boolean; live?: boolean
+  version: number; onChanged: () => void
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [acting, setActing] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const excluded = useAwardExclusions(kind, stamp, version)
+  const label = META[kind].label
+
+  async function toggle(id: string, name: string, disqualify: boolean) {
+    if (acting) return
+    const question = disqualify
+      ? live
+        ? `Disqualify ${name} from ${label} (${period})?\n\nThey will be left out when this ${kind} is decided. You can restore them.`
+        : `Disqualify ${name} from ${label} (${period})?\n\n${name} loses the badge and ${label} goes to the next student, who gets a notification. You can restore it.`
+      : `Restore ${name} for ${label} (${period})?`
+    if (!window.confirm(question)) return
+    setActing(id); setError(null); setNotice(null)
+    try {
+      const winner = await setAwardDisqualified(kind, stamp, id, disqualify)
+      setNotice(live
+        ? (disqualify ? `${name} is out of this ${kind}.` : `${name} is back in this ${kind}.`)
+        : winner ? `${label} now goes to ${winner}.` : `Nobody else studied, so there is no ${label}.`)
+      onChanged()
+    } catch (e) {
+      setError(e instanceof Error && /Admins only/.test(e.message) ? 'Only the admin can do this.' : 'Could not save. Run award_disqualify.sql in Supabase, then try again.')
+    } finally {
+      setActing(null)
+    }
+  }
 
   async function save() {
     if (!people.length || busy) return
@@ -154,9 +189,40 @@ function AwardBlock({ kind, heading, sub, period, stamp, people, loading, empty,
                 {!live && p.wins > 1 && <span className="ml-1.5 font-bold text-amber-600">{META[kind].label} ×{p.wins}</span>}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => toggle(p.id, p.name, true)}
+              disabled={acting !== null}
+              aria-label={`Disqualify ${p.name}`}
+              title="Disqualify (cheating): the award goes to the next student"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-40"
+            >
+              <Ban size={17} />
+            </button>
           </li>
         ))}
       </ul>
+      {excluded.length > 0 && (
+        <div className="mt-2 rounded-lg bg-red-50 dark:bg-red-950/40 px-3 py-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-red-600 dark:text-red-400">Disqualified</p>
+          <ul className="mt-1 space-y-1">
+            {excluded.map(x => (
+              <li key={x.id} className="flex items-center justify-between gap-2">
+                <span className="text-sm text-zinc-700 dark:text-zinc-300 truncate line-through decoration-red-400">{x.name}</span>
+                <button
+                  type="button"
+                  onClick={() => toggle(x.id, x.name, false)}
+                  disabled={acting !== null}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white disabled:opacity-40"
+                >
+                  <RotateCcw size={13} /> Restore
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {notice && <p role="status" className="mt-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">{notice}</p>}
       <button
         type="button"
         onClick={save}

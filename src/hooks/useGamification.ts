@@ -142,7 +142,7 @@ export interface PodiumSpot {
   holderPeriod: string    // first day of the period the holder won (YYYY-MM-DD)
 }
 
-export function usePodium() {
+export function usePodium(version = 0) {
   const { user } = useAuth()
   const [spots, setSpots] = useState<PodiumSpot[] | null>(null)
 
@@ -169,7 +169,7 @@ export function usePodium() {
       })))
     })
     return () => { cancelled = true }
-  }, [user])
+  }, [user, version])
 
   return spots
 }
@@ -178,7 +178,7 @@ export function usePodium() {
 // undefined while loading, null when the server function is missing (rank_periods.sql not run yet).
 export interface AwardPerson { id: string; name: string; characterId: string | null; seconds: number; wins: number }
 
-export function useAwardTop(kind: PodiumSpot['kind'], offset: number): AwardPerson[] | null | undefined {
+export function useAwardTop(kind: PodiumSpot['kind'], offset: number, version = 0): AwardPerson[] | null | undefined {
   const { user } = useAuth()
   const [top, setTop] = useState<AwardPerson[] | null | undefined>(undefined)
   useEffect(() => {
@@ -194,8 +194,32 @@ export function useAwardTop(kind: PodiumSpot['kind'], offset: number): AwardPers
       })))
     })
     return () => { cancelled = true }
-  }, [user, kind, offset])
+  }, [user, kind, offset, version])
   return top
+}
+
+// Admin: students disqualified from one period's award (award_disqualify.sql).
+export function useAwardExclusions(kind: PodiumSpot['kind'], periodStart: string, version = 0) {
+  const { user } = useAuth()
+  const [list, setList] = useState<{ id: string; name: string }[]>([])
+  useEffect(() => {
+    if (!user || !periodStart) return
+    let cancelled = false
+    rpc('admin_award_exclusions', { p_kind: kind, p_period_start: periodStart }).then(({ data, error }) => {
+      if (cancelled) return
+      setList(error || !Array.isArray(data) ? [] : (data as Record<string, unknown>[]).map(r => ({ id: String(r.user_id), name: String(r.name ?? 'Someone') })))
+    })
+    return () => { cancelled = true }
+  }, [user, kind, periodStart, version])
+  return list
+}
+
+/** Disqualify (or restore) a student for one award period. Resolves to the winner's name afterwards. */
+export async function setAwardDisqualified(kind: PodiumSpot['kind'], periodStart: string, userId: string, disqualified: boolean) {
+  const { data, error } = await rpc(disqualified ? 'admin_disqualify_award' : 'admin_restore_award',
+    { p_kind: kind, p_period_start: periodStart, p_user: userId })
+  if (error) throw new Error(error.message)
+  return (data as string | null) ?? null
 }
 
 // Ticks every second (for countdowns).
