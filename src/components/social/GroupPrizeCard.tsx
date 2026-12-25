@@ -158,22 +158,22 @@ export function GroupPrizeCard({ groupId, isOwner, currentUserId }: { groupId: s
             ) : (
               <p className="text-sm text-zinc-500 mt-0.5">{isOwner ? 'No prize yet. Set one to make this week count.' : 'No prize this week.'}</p>
             )}
-            <p className="mt-1 flex items-center gap-1 text-[11px] text-zinc-500"><Clock size={11} /> Most study Sat–Fri wins (SOTW of the group). Ends Friday midnight, Cairo time.</p>
+            <p className="mt-1 flex items-center gap-1 text-[11px] text-zinc-500"><Clock size={11} className="shrink-0" /> Most study Sat–Fri wins (SOTW of the group). Ends Friday midnight, Cairo time.</p>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {isOwner && (
-            <Button size="sm" variant="secondary" icon={current ? <Pencil size={13} /> : <Gift size={13} />} onClick={() => setEditing(true)}>
+            <Button size="sm" className="min-h-[44px]" variant="secondary" icon={current ? <Pencil size={13} /> : <Gift size={13} />} onClick={() => setEditing(true)}>
               {current ? 'Edit prize' : 'Set a prize'}
             </Button>
           )}
           {isOwner && current && (
-            <Button size="sm" variant="ghost" icon={<Trash2 size={13} />} loading={busy === 'remove'} onClick={() => act('remove', () => removePrize(current.id))}>
+            <Button size="sm" className="min-h-[44px]" variant="ghost" icon={<Trash2 size={13} />} loading={busy === 'remove'} onClick={() => act('remove', () => removePrize(current.id))}>
               Remove
             </Button>
           )}
           {current && !inCurrent && (
-            <Button size="sm" loading={busy === 'join'} onClick={() => act('join', () => joinPrize(current.id))}>Join this prize</Button>
+            <Button size="sm" className="min-h-[44px]" loading={busy === 'join'} onClick={() => act('join', () => joinPrize(current.id))}>Join this prize</Button>
           )}
         </div>
       </div>
@@ -197,9 +197,9 @@ export function GroupPrizeCard({ groupId, isOwner, currentUserId }: { groupId: s
                     {p.confirmed_at ? (
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600"><Check size={12} /> Received</span>
                     ) : mine && !p.paid_at ? (
-                      <Button size="sm" loading={busy === `pay-${p.payer_id}`} onClick={() => act(`pay-${p.payer_id}`, () => markPaid(last.id))}>I paid</Button>
+                      <Button size="sm" className="min-h-[44px]" loading={busy === `pay-${p.payer_id}`} onClick={() => act(`pay-${p.payer_id}`, () => markPaid(last.id))}>I paid</Button>
                     ) : iAmWinner ? (
-                      <Button size="sm" variant="success" loading={busy === `ok-${p.payer_id}`} onClick={() => act(`ok-${p.payer_id}`, () => confirmPaid(last.id, p.payer_id))}>
+                      <Button size="sm" className="min-h-[44px]" variant="success" loading={busy === `ok-${p.payer_id}`} onClick={() => act(`ok-${p.payer_id}`, () => confirmPaid(last.id, p.payer_id))}>
                         {p.paid_at ? 'Confirm received' : 'Got it'}
                       </Button>
                     ) : (

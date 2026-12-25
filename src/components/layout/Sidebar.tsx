@@ -1,7 +1,7 @@
 import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, BookOpen, BarChart2, Trophy, LogOut, Sun, Moon, ClipboardList, GraduationCap, ShieldCheck, Settings, ListChecks,
+  LayoutDashboard, BookOpen, BarChart2, Trophy, LogOut, Sun, Moon, ClipboardList, GraduationCap, ShieldCheck, Settings, ListChecks, Users,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { label: 'Analytics', path: '/analytics', icon: BarChart2 },
   { label: 'Routine', path: '/routine', icon: ListChecks },
   { label: 'Rank', path: '/social', icon: Trophy },
+  { label: 'Groups', path: '/groups', icon: Users },
   // URT is a STEM-only exam tracker
   { label: 'URT Tracker', path: '/urt', icon: ClipboardList, stemOnly: true },
   { label: 'Curriculum', path: '/curriculum', icon: GraduationCap },

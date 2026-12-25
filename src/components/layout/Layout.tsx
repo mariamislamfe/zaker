@@ -67,7 +67,11 @@ export function Layout() {
             className="absolute inset-0 bg-black/50"
             onClick={() => setSidebarOpen(false)}
           />
-          <div className="relative z-50 flex h-full w-fit">
+          <div
+            className="relative z-50 flex h-full w-fit"
+            // choosing a page closes the menu
+            onClick={e => { if ((e.target as Element).closest('nav a')) setSidebarOpen(false) }}
+          >
             <Sidebar />
             <button
               onClick={() => setSidebarOpen(false)}

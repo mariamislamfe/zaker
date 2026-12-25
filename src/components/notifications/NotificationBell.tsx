@@ -112,7 +112,12 @@ export function NotificationBell() {
               return (
                 <button
                   key={n.id}
-                  onClick={() => { setOpen(false); if (n.link?.startsWith('/')) navigate(n.link) }}
+                  onClick={() => {
+                    setOpen(false)
+                    // prizes are saved with the Rank link, from when groups were part of that page
+                    if (n.kind === 'prize') navigate('/groups')
+                    else if (n.link?.startsWith('/')) navigate(n.link)
+                  }}
                   className={`w-full text-left flex gap-3 px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800 ${n.read_at ? '' : 'bg-primary-50/50 dark:bg-primary-950/30'}`}
                 >
                   <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${cls}`}><Icon size={16} /></span>
