@@ -66,7 +66,7 @@ function clear() {
 // localStorage only fills the screen until the server answers (or while offline).
 
 const MAX_SESSION_MS = 16 * 3600 * 1000   // an open session older than this was forgotten: not shown on any device
-const POLL_MS = 30_000                    // safety net for missed live updates (a discarded timer sends none)
+const POLL_MS = 30_000                    // safety net for missed live updates
 const RETRY_MS = 5_000                    // after a failed check
 const TIMEOUT_MS = 12_000                 // phones can leave a request hanging after waking up
 const FORGOTTEN = 'Your timer was left open for more than 16 hours, so it was closed. Use "Log session" to add the time you studied.'
@@ -121,6 +121,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   const clockOffset = useRef(0)   // server clock minus this device's clock, in ms
   const busy = useRef(false)      // an action is running on this device
   const checkedAt = useRef(0)     // last successful check with the server
+  const signal = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const version = useRef(0)       // goes up with every action, so an older sync answer is dropped
 
   const nowMs = useCallback(() => Date.now() + clockOffset.current, [])
@@ -195,6 +196,13 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions', filter: `user_id=eq.${userId}` }, () => { sync() })
       // also after a dropped connection comes back, when updates may have been missed
       .subscribe(status => { if (status === 'SUBSCRIBED') sync() })
+    // The database does not announce deleted rows, so a discarded timer needs this direct signal
+    // between the student's own devices. It carries no data: the receiver just checks the server.
+    const direct = supabase
+      .channel(`timer-signal-${userId}`)
+      .on('broadcast', { event: 'changed' }, () => { sync() })
+      .subscribe()
+    signal.current = direct
     const onWake = () => { if (document.visibilityState === 'visible') sync() }
     document.addEventListener('visibilitychange', onWake)
     window.addEventListener('online', onWake)
@@ -209,6 +217,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     }, RETRY_MS)
     return () => {
       supabase.removeChannel(channel)
+      supabase.removeChannel(direct)
+      signal.current = null
       document.removeEventListener('visibilitychange', onWake)
       window.removeEventListener('online', onWake)
       window.removeEventListener('focus', onWake)
@@ -248,6 +258,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       over = true
       version.current++
       busy.current = false
+      signal.current?.send({ type: 'broadcast', event: 'changed', payload: {} }).catch(() => {})
     }
   }, [userId, fetchOpen])
 
