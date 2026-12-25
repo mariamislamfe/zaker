@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { Navigate } from 'react-router-dom'
-import { Users, Clock, Send, Trash2, Megaphone, User } from 'lucide-react'
+import { Users, Clock, Send, Trash2, Megaphone, User, Pencil } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { Card, StatCard } from '../components/ui/Card'
 import { formatHumanDuration } from '../utils/time'
 import { AdminAwards } from '../components/social/AdminAwards'
+import { AdminHoursModal } from '../components/social/AdminHoursModal'
 
 // ─── Change this to your admin email ──────────────────────────────────────────
 const ADMIN_EMAIL = 'mariamislam.stem26@gmail.com'
@@ -54,6 +55,11 @@ function AdminDashboard() {
   const [totalHours,   setTotalHours]   = useState<number | null>(null)
   const [userStats,    setUserStats]    = useState<UserStudyStat[]>([])
   const [rpcAvailable, setRpcAvailable] = useState(true)
+
+  // ── Editing a student's hours ────────────────────────────────────────────
+  const [editStudent, setEditStudent] = useState<{ id: string; name: string } | null>(null)
+  const [search, setSearch] = useState('')
+  const [awardsKey, setAwardsKey] = useState(0)   // reload the awards after a correction
 
   // ── Message composer ─────────────────────────────────────────────────────
   const [title, setTitle]         = useState('')
@@ -159,7 +165,7 @@ function AdminDashboard() {
       </div>
 
       {/* SOTD / SOTW / SOTM to post on social media (admin only) */}
-      <AdminAwards />
+      <AdminAwards key={awardsKey} />
 
       {/* RPC missing warning */}
       {!loadingStats && !rpcAvailable && (
@@ -175,13 +181,23 @@ function AdminDashboard() {
           <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 uppercase tracking-wide mb-4">
             Study Time by User
           </h2>
+          <input
+            type="search"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Find a student"
+            aria-label="Find a student"
+            className="w-full min-h-[44px] mb-4 px-3 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+          />
           <div className="space-y-2">
             {userStats.map((u, idx) => {
+              const q = search.trim().toLowerCase()
+              if (q && !`${u.username} ${u.full_name ?? ''}`.toLowerCase().includes(q)) return null
               const pct = (totalHours ?? 0) > 0 ? (u.total_seconds / (totalHours ?? 1)) * 100 : 0
               return (
                 <div key={u.user_id}>
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="flex flex-wrap items-center gap-x-2 min-w-0 flex-1 break-words">
                       <span className="text-xs font-mono font-bold text-zinc-400 w-5 text-right">#{idx + 1}</span>
                       <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">{u.username}</span>
                       {u.full_name && <span className="text-xs text-zinc-400">{u.full_name}</span>}
@@ -193,6 +209,15 @@ function AdminDashboard() {
                       </span>
                       <span className="text-xs text-zinc-400 ml-2">{pct.toFixed(1)}%</span>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditStudent({ id: u.user_id, name: u.username })}
+                      aria-label={`Edit hours of ${u.username}`}
+                      title="Edit hours"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                    >
+                      <Pencil size={16} />
+                    </button>
                   </div>
                   <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
                     <div
@@ -206,6 +231,19 @@ function AdminDashboard() {
           </div>
         </Card>
       )}
+
+      {/* "contents": keeps the page's vertical spacing from shifting the full-screen window */}
+      <div className="contents">
+      {editStudent && (
+        <AdminHoursModal
+          student={editStudent}
+          onClose={changed => {
+            setEditStudent(null)
+            if (changed) { fetchStats(); setAwardsKey(k => k + 1) }
+          }}
+        />
+      )}
+      </div>
 
       {/* Message Composer */}
       <Card padding="lg">
