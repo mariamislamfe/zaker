@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom'
 import { Menu, X, Timer } from 'lucide-react'
 import { Sidebar } from './Sidebar'
 import { NotificationBell } from '../notifications/NotificationBell'
+import { InstagramPrompt } from '../profile/InstagramPrompt'
 import { FloatingTimer } from '../timer/FloatingTimer'
 import { usePiPTimer } from '../../hooks/usePiPTimer'
 import { useTimerContext } from '../../contexts/TimerContext'
@@ -13,7 +14,7 @@ export function Layout() {
   // Fallback in-browser widget for browsers that don't support Document PiP
   const [fallbackVisible, setFallbackVisible] = useState(false)
 
-  const { timerState, elapsed, breakElapsed, startBreak, endBreak, stopSession } = useTimerContext()
+  const { timerState, elapsed, breakElapsed, startBreak, endBreak, stopSession, timerError } = useTimerContext()
   const { subjects } = useSubjects()
 
   const activeSubject = subjects.find(s => s.id === timerState.subjectId)
@@ -48,6 +49,12 @@ export function Layout() {
 
   return (
     <div className="app-shell flex overflow-hidden bg-zinc-50 dark:bg-zinc-950">
+      <InstagramPrompt />
+      {timerError && (
+        <p role="alert" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-xl bg-red-600 px-4 py-3 text-center text-sm font-medium text-white shadow-lg">
+          {timerError}
+        </p>
+      )}
       {/* Desktop Sidebar */}
       <div className="hidden lg:flex h-full">
         <Sidebar />

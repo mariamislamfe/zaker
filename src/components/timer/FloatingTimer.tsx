@@ -63,7 +63,7 @@ export function FloatingTimer({
   const displayTime = formatDuration(isBreak ? breakElapsed : elapsed)
 
   // ─── Drag handling ───────────────────────────────────────────
-  const onMouseDown = useCallback((e: React.MouseEvent) => {
+  const onDragStart = useCallback((e: React.PointerEvent) => {
     dragging.current = true
     dragOffset.current = {
       x: e.clientX - pos.x,
@@ -73,13 +73,13 @@ export function FloatingTimer({
   }, [pos])
 
   useEffect(() => {
-    function onMouseMove(e: MouseEvent) {
+    function onMove(e: PointerEvent) {
       if (!dragging.current) return
       const x = Math.max(0, Math.min(e.clientX - dragOffset.current.x, window.innerWidth - 240))
       const y = Math.max(0, Math.min(e.clientY - dragOffset.current.y, window.innerHeight - 180))
       setPos({ x, y })
     }
-    function onMouseUp() {
+    function onEnd() {
       if (dragging.current) {
         dragging.current = false
         setPos(prev => {
@@ -88,11 +88,13 @@ export function FloatingTimer({
         })
       }
     }
-    window.addEventListener('mousemove', onMouseMove)
-    window.addEventListener('mouseup', onMouseUp)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onEnd)
+    window.addEventListener('pointercancel', onEnd)
     return () => {
-      window.removeEventListener('mousemove', onMouseMove)
-      window.removeEventListener('mouseup', onMouseUp)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onEnd)
+      window.removeEventListener('pointercancel', onEnd)
     }
   }, [])
 
@@ -125,8 +127,8 @@ export function FloatingTimer({
       >
         {/* ── Title bar (drag handle) ────────────────────────── */}
         <div
-          className="flex items-center justify-between px-3 py-2 cursor-grab active:cursor-grabbing"
-          onMouseDown={onMouseDown}
+          className="flex items-center justify-between px-3 py-2 cursor-grab active:cursor-grabbing touch-none"
+          onPointerDown={onDragStart}
         >
           <div className="flex items-center gap-2 min-w-0">
             <GripHorizontal size={14} className="text-zinc-600 shrink-0" />
@@ -145,17 +147,17 @@ export function FloatingTimer({
 
           <div className="flex items-center gap-1 shrink-0">
             <button
-              onMouseDown={e => e.stopPropagation()}
+              onPointerDown={e => e.stopPropagation()}
               onClick={() => setMinimized(v => !v)}
-              className="p-1 rounded text-zinc-500 hover:text-zinc-200 hover:bg-white/10 transition-colors"
+              className="p-2.5 rounded text-zinc-500 hover:text-zinc-200 hover:bg-white/10 transition-colors"
               title={minimized ? 'Expand' : 'Minimize'}
             >
               <Minus size={13} />
             </button>
             <button
-              onMouseDown={e => e.stopPropagation()}
+              onPointerDown={e => e.stopPropagation()}
               onClick={onClose}
-              className="p-1 rounded text-zinc-500 hover:text-red-400 hover:bg-white/10 transition-colors"
+              className="p-2.5 rounded text-zinc-500 hover:text-red-400 hover:bg-white/10 transition-colors"
               title="Hide widget"
             >
               <X size={13} />

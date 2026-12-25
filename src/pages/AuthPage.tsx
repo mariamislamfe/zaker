@@ -7,6 +7,8 @@ import { useTheme } from '../contexts/ThemeContext'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { GenderPicker } from '../components/profile/CharacterPicker'
+import { FollowZaker, InstagramFields } from '../components/profile/InstagramFields'
+import { EMPTY_INSTAGRAM, cleanInstagram, validateInstagram } from '../lib/instagram'
 import { Logo } from '../components/ui/Logo'
 import {
   EducationFields, EMPTY_EDUCATION, validateEducation, type EducationValue,
@@ -26,6 +28,7 @@ export function AuthPage() {
   const [nickname, setNickname] = useState('')
   const [education, setEducation] = useState<EducationValue>(EMPTY_EDUCATION)
   const [gender, setGender] = useState<'male' | 'female' | null>(null)
+  const [instagram, setInstagram] = useState(EMPTY_INSTAGRAM)
   const [showPass, setShowPass] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -49,6 +52,8 @@ export function AuthPage() {
         if (!gender) throw new Error('Choose Female or Male.')
         const eduError = validateEducation(education)
         if (eduError) throw new Error(eduError)
+        const igError = validateInstagram(instagram)
+        if (igError) throw new Error(igError)
         // Usernames are unique: say so clearly instead of a generic database error.
         const { data: taken } = await supabase.from('profiles').select('id').eq('username', uname).maybeSingle()
         if (taken) throw new Error('This username is taken. Please choose another one.')
@@ -59,6 +64,8 @@ export function AuthPage() {
           university: education.level === 'university' ? education.university.trim() : undefined,
           faculty: education.level === 'university' ? education.faculty ?? undefined : undefined,
           gender,
+          instagram: instagram.none ? undefined : cleanInstagram(instagram.username),
+          instagram_none: instagram.none || undefined,
         })
         setSuccess('Account created! Check your email to confirm your address.')
       }
@@ -180,6 +187,10 @@ export function AuthPage() {
                   <GenderPicker value={gender} onChange={setGender} />
                 </div>
                 <EducationFields value={education} onChange={setEducation} />
+                <div>
+                  <InstagramFields value={instagram} onChange={setInstagram} />
+                  <FollowZaker />
+                </div>
               </>
             )}
 

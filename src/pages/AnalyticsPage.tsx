@@ -253,7 +253,7 @@ function WastedTimeCard({
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-type EditTarget = { id: string; durationSeconds: number; subjectName: string; subjectColor: string }
+type EditTarget = { id: string; durationSeconds: number; subjectId: string }
 
 export function AnalyticsPage() {
   const [range, setRange] = useState<AnalyticsRange>('week')
@@ -263,7 +263,7 @@ export function AnalyticsPage() {
   const [showAddModal,  setShowAddModal]  = useState(false)
   const [deletingId,    setDeletingId]    = useState<string | null>(null)
 
-  const { sessions, subjectStats, dailyStats, timelineBlocks, totalSeconds, topSubject, loading, fromDateStr, toDateStr } = useAnalytics(range, refDate)
+  const { refresh, sessions, subjectStats, dailyStats, timelineBlocks, totalSeconds, topSubject, loading, fromDateStr, toDateStr } = useAnalytics(range, refDate)
 
   async function deleteSession(id: string) {
     setDeletingId(id)
@@ -302,10 +302,9 @@ export function AnalyticsPage() {
         <EditSessionModal
           sessionId={editTarget.id}
           currentDurationSeconds={editTarget.durationSeconds}
-          subjectName={editTarget.subjectName}
-          subjectColor={editTarget.subjectColor}
+          subjectId={editTarget.subjectId}
           onClose={() => setEditTarget(null)}
-          onSaved={() => setEditTarget(null)}
+          onSaved={refresh}
         />
       )}
       {showAddModal && (
@@ -399,7 +398,7 @@ export function AnalyticsPage() {
               <TimelineView
                 blocks={timelineBlocks}
                 date={refDate}
-                onEditSession={(id, dur, name, color) => setEditTarget({ id, durationSeconds: dur, subjectName: name, subjectColor: color })}
+                onEditSession={(id, dur) => setEditTarget({ id, durationSeconds: dur, subjectId: sessions.find(s => s.id === id)?.subject_id ?? '' })}
               />
             )}
           </>
@@ -415,14 +414,14 @@ export function AnalyticsPage() {
               const pct = totalSeconds > 0 ? (stat.total_seconds / totalSeconds) * 100 : 0
               return (
                 <div key={stat.subject_id}>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-2.5">
+                  <div className="flex items-center justify-between gap-3 mb-1.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <span className="text-xs font-mono font-bold text-zinc-400 w-5 text-right">#{idx + 1}</span>
                       <ColorDot color={stat.subject_color} size={12} />
-                      <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">{stat.subject_name}</span>
-                      <span className="text-xs text-zinc-400">{stat.session_count} session{stat.session_count !== 1 ? 's' : ''}</span>
+                      <span className="min-w-0 truncate text-sm font-medium text-zinc-800 dark:text-zinc-200">{stat.subject_name}</span>
+                      <span className="shrink-0 text-xs text-zinc-400">{stat.session_count} session{stat.session_count !== 1 ? 's' : ''}</span>
                     </div>
-                    <div className="text-right">
+                    <div className="shrink-0 text-right">
                       <span className="text-sm font-semibold font-mono text-zinc-700 dark:text-zinc-300">{formatHumanDuration(stat.total_seconds)}</span>
                       <span className="text-xs text-zinc-400 ml-2">{pct.toFixed(1)}%</span>
                     </div>
@@ -470,9 +469,10 @@ export function AnalyticsPage() {
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
-                      onClick={() => setEditTarget({ id: s.id, durationSeconds: s.duration_seconds, subjectName, subjectColor })}
-                      className="p-1.5 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors"
-                      title="Edit duration"
+                      onClick={() => setEditTarget({ id: s.id, durationSeconds: s.duration_seconds, subjectId: s.subject_id })}
+                      aria-label={`Edit ${subjectName} session`}
+                      className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors"
+                      title="Edit time or subject"
                     >
                       <Pencil size={13} />
                     </button>

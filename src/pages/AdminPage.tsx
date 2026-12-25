@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { Card, StatCard } from '../components/ui/Card'
 import { formatHumanDuration } from '../utils/time'
+import { instagramUrl, loadAllInstagram } from '../lib/instagram'
 import { AdminAwards } from '../components/social/AdminAwards'
 import { AdminHoursModal } from '../components/social/AdminHoursModal'
 
@@ -59,6 +60,7 @@ function AdminDashboard() {
   // ── Editing a student's hours ────────────────────────────────────────────
   const [editStudent, setEditStudent] = useState<{ id: string; name: string } | null>(null)
   const [search, setSearch] = useState('')
+  const [instagram, setInstagram] = useState<Map<string, string>>(new Map())
   const [awardsKey, setAwardsKey] = useState(0)   // reload the awards after a correction
 
   // ── Message composer ─────────────────────────────────────────────────────
@@ -107,6 +109,7 @@ function AdminDashboard() {
   }, [])
 
   useEffect(() => { fetchStats() }, [fetchStats])
+  useEffect(() => { loadAllInstagram().then(setInstagram) }, [])
 
   async function handleSend() {
     if (!title.trim() || !content.trim()) return
@@ -192,7 +195,7 @@ function AdminDashboard() {
           <div className="space-y-2">
             {userStats.map((u, idx) => {
               const q = search.trim().toLowerCase()
-              if (q && !`${u.username} ${u.full_name ?? ''}`.toLowerCase().includes(q)) return null
+              if (q && !`${u.username} ${u.full_name ?? ''} ${instagram.get(u.user_id) ?? ''}`.toLowerCase().includes(q)) return null
               const pct = (totalHours ?? 0) > 0 ? (u.total_seconds / (totalHours ?? 1)) * 100 : 0
               return (
                 <div key={u.user_id}>
@@ -201,6 +204,18 @@ function AdminDashboard() {
                       <span className="text-xs font-mono font-bold text-zinc-400 w-5 text-right">#{idx + 1}</span>
                       <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">{u.username}</span>
                       {u.full_name && <span className="text-xs text-zinc-400">{u.full_name}</span>}
+                      {instagram.has(u.user_id) && (
+                        <a
+                          href={instagramUrl(instagram.get(u.user_id)!)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          dir="ltr"
+                          title="Open on Instagram"
+                          className="inline-block py-3 text-xs font-medium text-pink-600 dark:text-pink-400 hover:underline"
+                        >
+                          @{instagram.get(u.user_id)}
+                        </a>
+                      )}
                       <span className="text-xs text-zinc-400">{u.session_count} session{u.session_count !== 1 ? 's' : ''}</span>
                     </div>
                     <div className="text-right">

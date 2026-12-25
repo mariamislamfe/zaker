@@ -7,6 +7,8 @@ import {
   EducationFields, validateEducation, type EducationValue,
 } from '../components/profile/EducationFields'
 import { getEducation } from '../lib/education'
+import { FollowZaker, InstagramFields } from '../components/profile/InstagramFields'
+import { EMPTY_INSTAGRAM, loadInstagram, saveInstagram, validateInstagram } from '../lib/instagram'
 import { CharacterPicker, GenderPicker } from '../components/profile/CharacterPicker'
 
 function educationFromProfile(profile: Parameters<typeof getEducation>[0]): EducationValue {
@@ -15,7 +17,9 @@ function educationFromProfile(profile: Parameters<typeof getEducation>[0]): Educ
 }
 
 export function SettingsPage() {
-  const { profile, updateProfile } = useAuth()
+  const { user, profile, updateProfile } = useAuth()
+  const [instagram, setInstagram] = useState(EMPTY_INSTAGRAM)
+  const [instagramChanged, setInstagramChanged] = useState(false)
 
   const [nickname, setNickname] = useState(profile?.nickname ?? '')
   const [education, setEducation] = useState<EducationValue>(() => educationFromProfile(profile))
@@ -33,6 +37,10 @@ export function SettingsPage() {
     setGender(profile?.gender ?? null)
   }, [profile?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (user?.id) loadInstagram(user.id).then(v => { if (v) setInstagram(v) })
+  }, [user?.id])
+
   async function handleSave(e: FormEvent) {
     e.preventDefault()
     setError(null)
@@ -40,6 +48,9 @@ export function SettingsPage() {
 
     const eduError = validateEducation(education)
     if (eduError) { setError(eduError); return }
+
+    const igError = instagramChanged ? validateInstagram(instagram) : null
+    if (igError) { setError(igError); return }
 
     const isUni = education.level === 'university'
     setSaving(true)
@@ -53,6 +64,10 @@ export function SettingsPage() {
         character_id: characterId,
         gender,
       })
+      if (instagramChanged && user) {
+        await saveInstagram(user.id, instagram)
+        setInstagramChanged(false)
+      }
       setSaved(true)
     } catch (err) {
       // Supabase errors are plain objects with a `message`, not Error instances.
@@ -103,6 +118,12 @@ export function SettingsPage() {
             value={education}
             onChange={v => { setEducation(v); setSaved(false) }}
           />
+        </Card>
+
+        <Card padding="lg">
+          <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-4">Instagram</h2>
+          <InstagramFields value={instagram} onChange={v => { setInstagram(v); setInstagramChanged(true); setSaved(false) }} />
+          <FollowZaker />
         </Card>
 
         {error && (

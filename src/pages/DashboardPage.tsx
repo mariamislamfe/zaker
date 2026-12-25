@@ -26,8 +26,8 @@ interface AdminMsg { id: string; title: string; content: string }
 export function DashboardPage() {
   const { user, profile } = useAuth()
   const { subjects } = useSubjects()
-  const { timerState, elapsed, breakElapsed, lastSession, startSession, startBreak, endBreak, stopSession, discardSession, editSession, clearLastSession } = useTimerContext()
-  const { subjectStats, totalSeconds, loading: analyticsLoading } = useAnalytics('day')
+  const { timerState, elapsed, breakElapsed, lastSession, startSession, startBreak, endBreak, stopSession, discardSession, updateLastSession, clearLastSession } = useTimerContext()
+  const { sessions: todaySessions, refresh: refreshToday, subjectStats, totalSeconds, loading: analyticsLoading } = useAnalytics('day')
   const { sessions: practiceSessions } = usePractice()
   const { reminders, toggleDone: completeReminder } = useReminders()
   const todayStr = format(new Date(), 'yyyy-MM-dd')
@@ -44,7 +44,7 @@ export function DashboardPage() {
 
   // Session modals
   const [showAddSession,  setShowAddSession]  = useState(false)
-  const [editingSession,  setEditingSession]  = useState<{ id: string; durationSeconds: number; subjectName: string; subjectColor: string } | null>(null)
+  const [editingSession,  setEditingSession]  = useState<{ id: string; durationSeconds: number; subjectId: string } | null>(null)
 
   // Early-stop feedback toast
   const [aiToast,    setAiToast]    = useState<{ msg: string; icon: string } | null>(null)
@@ -58,7 +58,8 @@ export function DashboardPage() {
 
   async function handleStop() {
     const snap = elapsedRef.current
-    await stopSession()
+    if (!await stopSession()) return
+    refreshToday()
     const reaction = earlyStopFeedback(snap)
     if (reaction) setAiToast(reaction)
   }
@@ -132,10 +133,12 @@ export function DashboardPage() {
         <EditSessionModal
           sessionId={editingSession.id}
           currentDurationSeconds={editingSession.durationSeconds}
-          subjectName={editingSession.subjectName}
-          subjectColor={editingSession.subjectColor}
+          subjectId={editingSession.subjectId}
           onClose={() => setEditingSession(null)}
-          onSaved={() => setEditingSession(null)}
+          onSaved={saved => {
+            if (lastSession?.id === editingSession.id) updateLastSession(saved)
+            refreshToday()
+          }}
         />
       )}
       {/* ── Session saved banner ─────────────────────────────────────────── */}
@@ -150,12 +153,11 @@ export function DashboardPage() {
             onClick={() => setEditingSession({
               id: lastSession.id,
               durationSeconds: lastSession.durationSeconds,
-              subjectName: lastSessionSubject?.name ?? 'Session',
-              subjectColor: lastSessionSubject?.color ?? '#6366f1',
+              subjectId: lastSession.subjectId,
             })}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-200 dark:hover:bg-emerald-800/50 transition-colors"
           >
-            <Pencil size={12} /> Edit time
+            <Pencil size={12} /> Edit
           </button>
           <button onClick={clearLastSession} className="p-1 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
             <X size={14} />
@@ -321,7 +323,7 @@ export function DashboardPage() {
       </Card>
 
       {/* Today's breakdown */}
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid lg:grid-cols-2 gap-6 [&>*]:min-w-0">
         <Card padding="lg">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
@@ -352,14 +354,14 @@ export function DashboardPage() {
                 const pct = totalSeconds > 0 ? (stat.total_seconds / totalSeconds) * 100 : 0
                 return (
                   <div key={stat.subject_id}>
-                    <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-3 mb-1">
+                      <div className="flex min-w-0 items-center gap-2">
                         <ColorDot color={stat.subject_color} />
-                        <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                        <span className="min-w-0 truncate text-sm font-medium text-zinc-700 dark:text-zinc-300">
                           {stat.subject_name}
                         </span>
                       </div>
-                      <span className="text-sm font-mono text-zinc-600 dark:text-zinc-400">
+                      <span className="shrink-0 text-sm font-mono text-zinc-600 dark:text-zinc-400">
                         {formatHumanDuration(stat.total_seconds)}
                       </span>
                     </div>
@@ -372,6 +374,23 @@ export function DashboardPage() {
                   </div>
                 )
               })}
+              <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1">Sessions · tap to edit</p>
+                {[...todaySessions].reverse().map(s => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setEditingSession({ id: s.id, durationSeconds: s.duration_seconds, subjectId: s.subject_id })}
+                    className="flex w-full min-h-[44px] items-center gap-2 rounded-lg px-1 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                  >
+                    <ColorDot color={s.subject?.color ?? '#6366f1'} />
+                    <span className="min-w-0 flex-1 truncate text-sm text-zinc-700 dark:text-zinc-300">{s.subject?.name ?? 'Unknown'}</span>
+                    <span className="shrink-0 text-xs text-zinc-400">{format(new Date(s.started_at), 'HH:mm')}</span>
+                    <span className="shrink-0 font-mono text-sm text-zinc-600 dark:text-zinc-400">{formatHumanDuration(s.duration_seconds)}</span>
+                    <Pencil size={13} className="shrink-0 text-zinc-400" />
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </Card>

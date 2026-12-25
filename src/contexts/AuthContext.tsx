@@ -12,6 +12,8 @@ export interface SignUpExtra {
   university?: string
   faculty?: string
   gender?: 'male' | 'female'
+  instagram?: string          // saved privately by student_instagram.sql, not in profiles
+  instagram_none?: boolean
 }
 
 interface AuthContextValue {

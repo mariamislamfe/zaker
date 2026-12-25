@@ -1,13 +1,16 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, format } from 'date-fns'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import type { AnalyticsRange, SubjectStats, DailyStats, Session, TimelineBlock } from '../types'
 
+let channelNumber = 0   // a fresh channel name each time, so a closing channel is never reused
+
 export function useAnalytics(range: AnalyticsRange, referenceDate: Date = new Date()) {
   const { user } = useAuth()
   const [sessions, setSessions] = useState<(Session & { subject: { name: string; color: string } })[]>([])
   const [loading, setLoading] = useState(true)
+  const [refreshKey, setRefreshKey] = useState(0)
 
   // Use date string as a stable dep — avoids infinite loop when caller passes `new Date()` inline
   const referenceDateStr = referenceDate.toDateString()
@@ -49,7 +52,7 @@ export function useAnalytics(range: AnalyticsRange, referenceDate: Date = new Da
 
     // Auto-refresh when any session changes (e.g. after stopping a timer)
     const channel = supabase
-      .channel(`analytics-${user.id}-${fromIso}`)
+      .channel(`analytics-${user.id}-${fromIso}-${++channelNumber}`)
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
@@ -62,7 +65,7 @@ export function useAnalytics(range: AnalyticsRange, referenceDate: Date = new Da
       cancelled = true
       supabase.removeChannel(channel)
     }
-  }, [user, fromIso, toIso])
+  }, [user, fromIso, toIso, refreshKey])
 
   // ─── Aggregate per subject ────────────────────────────────────
   const subjectStats: SubjectStats[] = (() => {
@@ -137,5 +140,7 @@ export function useAnalytics(range: AnalyticsRange, referenceDate: Date = new Da
   const fromDateStr = fromIso.substring(0, 10)
   const toDateStr = toIso.substring(0, 10)
 
-  return { sessions, loading, subjectStats, dailyStats, timelineBlocks, totalSeconds, topSubject, fromDateStr, toDateStr }
+  const refresh = useCallback(() => setRefreshKey(k => k + 1), [])
+
+  return { refresh, sessions, loading, subjectStats, dailyStats, timelineBlocks, totalSeconds, topSubject, fromDateStr, toDateStr }
 }
