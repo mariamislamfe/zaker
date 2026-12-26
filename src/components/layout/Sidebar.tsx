@@ -6,6 +6,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
 import { isStem } from '../../lib/education'
+import { useGroupUnread } from '../../lib/groupChat'
 import { Logo } from '../ui/Logo'
 
 const ADMIN_EMAIL = 'mariamislam.stem26@gmail.com'
@@ -27,6 +28,7 @@ export function Sidebar() {
   const { user, profile, signOut } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
+  const unreadChat = Object.values(useGroupUnread()).reduce((a, b) => a + b, 0)
   const isAdmin = user?.email === ADMIN_EMAIL
 
   async function handleSignOut() {
@@ -62,6 +64,11 @@ export function Sidebar() {
           >
             <Icon size={18} />
             {label}
+            {path === '/groups' && unreadChat > 0 && (
+              <span className="ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white" dir="ltr" aria-label={`${unreadChat} unread messages`}>
+                {unreadChat > 99 ? '99+' : unreadChat}
+              </span>
+            )}
           </NavLink>
         ))}
 

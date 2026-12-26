@@ -9,7 +9,9 @@ import { Modal } from '../components/ui/Modal'
 import type { Group } from '../types'
 import { useBadgeBoard } from '../hooks/useGamification'
 import type { BadgeCounts } from '../hooks/useGamification'
+import { GroupChat } from '../components/social/GroupChat'
 import { GroupPrizeCard } from '../components/social/GroupPrizeCard'
+import { useGroupUnread } from '../lib/groupChat'
 import { LeaderboardSkeleton, LeaderboardTable, PeriodPicker } from '../components/social/Leaderboard'
 import type { RankPeriod } from '../lib/periods'
 
@@ -17,6 +19,7 @@ export function GroupsPage() {
   const { user } = useAuth()
   const { groups, loading, createGroup, joinGroupByCode, leaveGroup } = useGroups()
   const { badges } = useBadgeBoard()
+  const unread = useGroupUnread()
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -89,11 +92,10 @@ export function GroupsPage() {
                       <p className="text-xs text-zinc-400 mt-1 line-clamp-2 [overflow-wrap:anywhere]">{group.description}</p>
                     )}
                   </div>
-                  {group.is_public ? (
-                    <Globe size={14} className="text-zinc-400 shrink-0" />
-                  ) : (
-                    <Lock size={14} className="text-zinc-400 shrink-0" />
-                  )}
+                  <span className="flex shrink-0 items-center gap-2">
+                    <UnreadBadge count={unread[group.id]} />
+                    {group.is_public ? <Globe size={14} className="text-zinc-400" /> : <Lock size={14} className="text-zinc-400" />}
+                  </span>
                 </div>
               </button>
             ))}
@@ -101,12 +103,14 @@ export function GroupsPage() {
 
           {/* Group leaderboard */}
           <div ref={boardRef} className="lg:col-span-2 space-y-4 scroll-mt-4">
-            <PeriodPicker period={period} offset={offset} onPeriod={setPeriod} onOffset={setOffset} />
-            <GroupLeaderboard
+            <GroupBoard
               key={selected.id}
               group={selected}
               period={period}
               offset={offset}
+              onPeriod={setPeriod}
+              onOffset={setOffset}
+              unread={unread[selected.id] ?? 0}
               badges={badges}
               currentUserId={user?.id ?? ''}
               onLeave={() => { leaveGroup(selected.id); setSelectedId(null) }}
@@ -130,13 +134,27 @@ export function GroupsPage() {
   )
 }
 
-// ─── Group Leaderboard ────────────────────────────────────────────────────────
+// ─── One group: ranking, prize, chat ────────────────────────────────────────────────────────
 
-function GroupLeaderboard({
-  group, period, offset, currentUserId, onLeave, badges,
+type BoardTab = 'rank' | 'prize' | 'chat'
+
+function UnreadBadge({ count = 0 }: { count?: number }) {
+  if (count <= 0) return null
+  return (
+    <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white" dir="ltr" aria-label={`${count} unread messages`}>
+      {count > 99 ? '99+' : count}
+    </span>
+  )
+}
+
+function GroupBoard({
+  group, period, offset, onPeriod, onOffset, unread, currentUserId, onLeave, badges,
 }: {
-  group: Group; period: RankPeriod; offset: number; currentUserId: string; onLeave: () => void; badges: Map<string, BadgeCounts>
+  group: Group; period: RankPeriod; offset: number; onPeriod: (p: RankPeriod) => void; onOffset: (o: number) => void
+  unread: number; currentUserId: string; onLeave: () => void; badges: Map<string, BadgeCounts>
 }) {
+  const [tab, setTab] = useState<BoardTab>('rank')
+  const isOwner = group.created_by === currentUserId
   const { entries, loading } = useGroupLeaderboard(group.id, period, offset)
   const [copied, setCopied] = useState(false)
 
@@ -171,13 +189,37 @@ function GroupLeaderboard({
         </div>
       </div>
 
-      <GroupPrizeCard groupId={group.id} isOwner={group.created_by === currentUserId} currentUserId={currentUserId} />
+      <div className="mb-5 grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
+        {([['rank', 'Ranking'], ['prize', 'Prize'], ['chat', 'Chat']] as [BoardTab, string][]).map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            aria-pressed={tab === id}
+            className={[
+              'flex min-h-[44px] items-center justify-center gap-1.5 rounded-md text-sm font-medium',
+              tab === id
+                ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                : 'text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300',
+            ].join(' ')}
+          >
+            {label}
+            {id === 'chat' && tab !== 'chat' && <UnreadBadge count={unread} />}
+          </button>
+        ))}
+      </div>
 
-      {loading ? (
-        <LeaderboardSkeleton />
-      ) : (
-        <LeaderboardTable entries={entries} currentUserId={currentUserId} badges={badges} canNudge />
+      {tab === 'rank' && (
+        <div className="space-y-4">
+          <PeriodPicker period={period} offset={offset} onPeriod={onPeriod} onOffset={onOffset} />
+          {loading ? (
+            <LeaderboardSkeleton />
+          ) : (
+            <LeaderboardTable entries={entries} currentUserId={currentUserId} badges={badges} canNudge />
+          )}
+        </div>
       )}
+      {tab === 'prize' && <GroupPrizeCard groupId={group.id} isOwner={isOwner} currentUserId={currentUserId} />}
+      {tab === 'chat' && <GroupChat groupId={group.id} isOwner={isOwner} currentUserId={currentUserId} />}
     </Card>
   )
 }

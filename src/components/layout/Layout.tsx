@@ -8,8 +8,13 @@ import { FloatingTimer } from '../timer/FloatingTimer'
 import { usePiPTimer } from '../../hooks/usePiPTimer'
 import { useTimerContext } from '../../contexts/TimerContext'
 import { useSubjects } from '../../hooks/useSubjects'
+import { useAuth } from '../../contexts/AuthContext'
+import { useGroupChatConnection, useGroupUnread } from '../../lib/groupChat'
 
 export function Layout() {
+  const { user } = useAuth()
+  useGroupChatConnection(user?.id)
+  const hasUnreadChat = Object.values(useGroupUnread()).some(n => n > 0)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   // Fallback in-browser widget for browsers that don't support Document PiP
   const [fallbackVisible, setFallbackVisible] = useState(false)
@@ -91,10 +96,11 @@ export function Layout() {
           {/* Mobile: hamburger + logo */}
           <button
             onClick={() => setSidebarOpen(true)}
-            aria-label="Open menu"
-            className="p-2.5 -ml-1 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 lg:hidden"
+            aria-label={hasUnreadChat ? 'Open menu, new group messages' : 'Open menu'}
+            className="relative p-2.5 -ml-1 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 lg:hidden"
           >
             <Menu size={20} />
+            {hasUnreadChat && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-rose-500" aria-hidden />}
           </button>
           <span className="text-base font-bold text-zinc-900 dark:text-zinc-100 lg:hidden flex-1">
             Zaker

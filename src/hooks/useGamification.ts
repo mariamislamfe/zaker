@@ -386,11 +386,40 @@ export function prizeImageUrl(path: string | null): string | null {
   return supabase.storage.from('prize-images').getPublicUrl(path).data.publicUrl
 }
 
+export interface PrizeOption {
+  id: string
+  title: string
+  amount_egp: number
+  image_url: string | null
+  by_id: string | null
+  by_name: string | null
+  votes: number
+  my_vote: boolean
+}
+
+export interface PrizeRound {
+  this_week: string
+  vote_week: string
+  vote_closes_at: string
+  join_week: string
+  join_closes_at: string
+  can_vote: boolean
+  members: { id: string; name: string; in: boolean }[]
+  options: PrizeOption[]
+}
+
 export function useGroupPrizes(groupId: string) {
   const [prizes, setPrizes] = useState<GroupPrize[]>([])
+  const [round, setRound] = useState<PrizeRound | null>(null)
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
+    // first: opening the round also fixes a prize whose vote has just closed
+    const { data: r, error: roundError } = await rpc('get_prize_round', { p_group: groupId })
+    if (!roundError && r) {
+      const raw = r as Omit<PrizeRound, 'options'> & { options: (Omit<PrizeOption, 'image_url'> & { image_path: string | null })[] }
+      setRound({ ...raw, options: raw.options.map(({ image_path, ...o }) => ({ ...o, image_url: prizeImageUrl(image_path) })) })
+    }
     const { data } = await supabase
       .from('group_prizes' as never)
       .select(`id, week_start, title, amount_egp, image_path, winner_id, winner_seconds, share_egp, finalized_at,
@@ -436,20 +465,13 @@ export function useGroupPrizes(groupId: string) {
     prizes,
     loading,
     reload: load,
-    setPrize: (title: string, amount: number, imagePath: string | null) =>
-      call('set_group_prize', { p_group: groupId, p_title: title, p_amount: amount, p_image_path: imagePath }),
-    removePrize: (prizeId: string) => call('remove_group_prize', { p_prize: prizeId }),
-    joinPrize: (prizeId: string) => call('join_group_prize', { p_prize: prizeId }),
+    round,
+    suggest: (title: string, amount: number, imagePath: string | null) =>
+      call('suggest_prize', { p_group: groupId, p_title: title, p_amount: amount, p_image_path: imagePath }),
+    vote: (optionId: string) => call('vote_prize', { p_option: optionId }),
+    removeOption: (optionId: string) => call('remove_prize_option', { p_option: optionId }),
+    setIn: (playing: boolean) => call('set_prize_in', { p_group: groupId, p_in: playing }),
     markPaid: (prizeId: string) => call('mark_prize_paid', { p_prize: prizeId }),
     confirmPaid: (prizeId: string, payerId: string) => call('confirm_prize_payment', { p_prize: prizeId, p_payer: payerId }),
   }
-}
-
-// Cairo-time week (Saturday → Friday) that contains today, as YYYY-MM-DD.
-export function currentWeekStart(): string {
-  const cairo = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }))
-  const back = (cairo.getDay() + 1) % 7
-  cairo.setDate(cairo.getDate() - back)
-  const y = cairo.getFullYear(), m = String(cairo.getMonth() + 1).padStart(2, '0'), d = String(cairo.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
 }
