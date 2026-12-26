@@ -10,12 +10,12 @@ import { formatHumanDuration } from '../../utils/time'
 
 const egp = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2)} EGP`
 
-// Resize to at most 1200 px and re-encode as WebP (≤ 2 MB) before upload.
+// Shown as a small square, so 480 px is plenty: usually well under 60 KB.
 async function toWebp(file: File): Promise<Blob> {
   if (!file.type.startsWith('image/')) throw new Error('Choose an image file (JPG, PNG or WebP).')
   if (file.size > 15 * 1024 * 1024) throw new Error('That image is too big (15 MB max).')
   const bitmap = await createImageBitmap(file).catch(() => { throw new Error('Could not read that image.') })
-  const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
@@ -59,7 +59,7 @@ function SuggestModal({ onClose, groupId, onSave }: {
       if (file) {
         const blob = await toWebp(file)
         imagePath = `${groupId}/${crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}.webp`
-        const { error: upErr } = await supabase.storage.from('prize-images').upload(imagePath, blob, { contentType: 'image/webp', upsert: false })
+        const { error: upErr } = await supabase.storage.from('prize-images').upload(imagePath, blob, { contentType: 'image/webp', cacheControl: '31536000', upsert: false })
         if (upErr) throw upErr
       }
       await onSave(t, n, imagePath)
