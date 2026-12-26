@@ -61,6 +61,7 @@ export function useGroups() {
       p_code: inviteCode.trim().toUpperCase(),
     })
 
+    if (error?.message?.includes('removed_from_group')) throw new Error('You were removed from this group. Ask its creator to allow you back.')
     if (error) throw new Error('Invalid invite code')
 
     const group = (typeof data === 'string' ? JSON.parse(data) : data) as Group
@@ -156,9 +157,9 @@ async function withFallback(call: () => PromiseLike<RpcResult>, old: () => Promi
   return offset === 0 ? old() : { data: [], error: null }
 }
 
-export function useGroupLeaderboard(groupId: string, period: RankPeriod, offset: number) {
+export function useGroupLeaderboard(groupId: string, period: RankPeriod, offset: number, version = 0) {
   const { rows, loading } = useRpcList(
-    `${groupId}|${period}|${offset}`,
+    `${groupId}|${period}|${offset}|${version}`,
     () => withFallback(
       () => (supabase as any).rpc('rank_group', { p_group_id: groupId, p_period: period, p_offset: offset }),
       () => supabase.rpc('get_group_leaderboard', { p_group_id: groupId, days_back: OLD_DAYS[period] }) as any,

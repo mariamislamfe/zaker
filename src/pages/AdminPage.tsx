@@ -7,6 +7,7 @@ import { Card, StatCard } from '../components/ui/Card'
 import { formatHumanDuration } from '../utils/time'
 import { instagramUrl, loadAllInstagram } from '../lib/instagram'
 import { AdminAwards } from '../components/social/AdminAwards'
+import { AdminGroups } from '../components/social/AdminGroups'
 import { AdminHoursModal } from '../components/social/AdminHoursModal'
 
 // ─── Change this to your admin email ──────────────────────────────────────────
@@ -259,6 +260,8 @@ function AdminDashboard() {
         />
       )}
       </div>
+
+      <AdminGroups currentUserId={user!.id} />
 
       {/* Message Composer */}
       <Card padding="lg">

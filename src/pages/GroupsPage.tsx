@@ -10,6 +10,7 @@ import type { Group } from '../types'
 import { useBadgeBoard } from '../hooks/useGamification'
 import type { BadgeCounts } from '../hooks/useGamification'
 import { GroupChat } from '../components/social/GroupChat'
+import { GroupMembersModal } from '../components/social/GroupMembersModal'
 import { GroupPrizeCard } from '../components/social/GroupPrizeCard'
 import { useGroupUnread } from '../lib/groupChat'
 import { LeaderboardSkeleton, LeaderboardTable, PeriodPicker } from '../components/social/Leaderboard'
@@ -155,8 +156,10 @@ function GroupBoard({
 }) {
   const [tab, setTab] = useState<BoardTab>('rank')
   const isOwner = group.created_by === currentUserId
-  const { entries, loading } = useGroupLeaderboard(group.id, period, offset)
+  const [version, setVersion] = useState(0)   // reload after someone is removed
+  const { entries, loading } = useGroupLeaderboard(group.id, period, offset, version)
   const [copied, setCopied] = useState(false)
+  const [membersOpen, setMembersOpen] = useState(false)
 
   function copyCode() {
     navigator.clipboard?.writeText(group.invite_code).catch(() => {})
@@ -174,7 +177,10 @@ function GroupBoard({
             <p className="text-sm text-zinc-500 mt-0.5 [overflow-wrap:anywhere]">{group.description}</p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" className="min-h-[44px]" icon={<Users size={14} />} onClick={() => setMembersOpen(true)}>
+            Members
+          </Button>
           <button
             onClick={copyCode}
             aria-label={`Copy invite code ${group.invite_code}`}
@@ -218,8 +224,15 @@ function GroupBoard({
           )}
         </div>
       )}
-      {tab === 'prize' && <GroupPrizeCard groupId={group.id} isOwner={isOwner} currentUserId={currentUserId} />}
+      {tab === 'prize' && <GroupPrizeCard key={version} groupId={group.id} isOwner={isOwner} currentUserId={currentUserId} />}
       {tab === 'chat' && <GroupChat groupId={group.id} isOwner={isOwner} currentUserId={currentUserId} />}
+      {membersOpen && (
+        <GroupMembersModal
+          group={group}
+          currentUserId={currentUserId}
+          onClose={changed => { setMembersOpen(false); if (changed) setVersion(v => v + 1) }}
+        />
+      )}
     </Card>
   )
 }
